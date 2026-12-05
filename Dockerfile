@@ -16,6 +16,8 @@ RUN npm run build
 
 # Stage 2: runtime
 FROM python:3.13-slim
+ARG APP_VERSION=dev
+ENV RG_APP_VERSION=$APP_VERSION
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /uvx /bin/
 WORKDIR /app
 

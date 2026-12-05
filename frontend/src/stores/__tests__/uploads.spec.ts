@@ -129,6 +129,28 @@ describe('stores/uploads', () => {
     expect(store.items[0].progress).toBe(0.4)
   })
 
+  it('pauses new work without aborting active uploads and resumes it later', () => {
+    const store = useUploadsStore()
+    store.pause()
+    store.enqueue([makeFile('a.jpg'), makeFile('b.jpg'), makeFile('c.jpg')])
+    expect(mocked.calls).toHaveLength(0)
+    expect(store.stats.queued).toBe(3)
+
+    store.resume()
+    expect(mocked.calls).toHaveLength(UPLOAD_CONCURRENCY)
+  })
+
+  it('skips duplicate files in the local selection before opening an upload', () => {
+    const store = useUploadsStore()
+    const file = makeFile('same.jpg')
+    store.enqueue([file, file])
+
+    expect(mocked.calls).toHaveLength(1)
+    expect(store.items[1].status).toBe('skipped')
+    expect(store.items[1].localDuplicate).toBe(true)
+    expect(store.items[1].errorSlug).toBe('local_duplicate')
+  })
+
   it('on drain: active goes false, the input refresh hook fires and a success toast shows', async () => {
     const store = useUploadsStore()
     store.enqueue([makeFile('a.jpg'), makeFile('b.jpg')])

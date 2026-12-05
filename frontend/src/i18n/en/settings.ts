@@ -85,4 +85,23 @@ export const settings = {
     language: 'Language',
     version: 'Reorganizer v{version}',
   },
+  status: {
+    title: 'System status',
+    version: 'Deployed version',
+    backend: 'Backend',
+    healthy: 'Healthy',
+    unavailable: 'Unavailable',
+    storage: 'Available storage',
+    recentUploads: 'Recent uploads',
+    noUploads: 'No uploads in this session.',
+    refresh: 'Refresh',
+    uploadStates: {
+      queued: 'queued',
+      uploading: 'uploading',
+      done: 'uploaded',
+      error: 'failed',
+      canceled: 'canceled',
+      skipped: 'skipped',
+    },
+  },
 } as const

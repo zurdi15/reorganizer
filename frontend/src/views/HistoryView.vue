@@ -3,7 +3,7 @@
 // (orden que ya garantiza el server, id desc). Sin job seleccionado ni
 // subrutas: cada tarjeta expande su propio acordeón. La banda de "trabajo en
 // curso" es un atajo sutil a /organize, donde vive el progreso real.
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
@@ -12,6 +12,7 @@ import RgButton from '@/lib/RgButton.vue'
 import RgEmpty from '@/lib/RgEmpty.vue'
 import RgIcon from '@/lib/RgIcon.vue'
 import RgSpinner from '@/lib/RgSpinner.vue'
+import RgSelect from '@/lib/RgSelect.vue'
 import { useJobsStore } from '@/stores/jobs'
 import { toastApiError } from '@/utils/apiErrors'
 
@@ -22,6 +23,21 @@ const jobs = useJobsStore()
 // el store no captura fallos de carga (contrato de oleada 3): aquí se
 // convierten en toast + estado vacío con reintento, en vez de un throw mudo
 const loadFailed = ref(false)
+const statusFilter = ref('all')
+const query = ref('')
+const filteredHistory = computed(() => jobs.history.filter((job) => {
+  const statusOk = statusFilter.value === 'all' || job.status === statusFilter.value
+  const q = query.value.trim().toLocaleLowerCase()
+  return statusOk && (!q || job.dest_path.toLocaleLowerCase().includes(q))
+}))
+const statusOptions = computed(() => [
+  { value: 'all', label: t('history.filters.all') },
+  { value: 'completed', label: t('history.status.completed') },
+  { value: 'completed_with_errors', label: t('history.status.completedWithErrors') },
+  { value: 'failed', label: t('history.status.failed') },
+  { value: 'cancelled', label: t('history.status.cancelled') },
+  { value: 'running', label: t('history.status.inProgress') },
+])
 
 async function load() {
   loadFailed.value = false
@@ -62,6 +78,12 @@ function onEmptyAction() {
         <span class="hidden sm:inline">{{ t('history.refresh') }}</span>
       </RgButton>
     </header>
+    <div class="mb-4 grid gap-2 sm:grid-cols-[1fr_12rem]">
+      <input v-model="query" type="search" :placeholder="t('history.filters.search')"
+        class="rg-form-control rounded-sm border border-line bg-stone px-3 py-2.5 text-ink"
+        data-testid="history-search" />
+      <RgSelect v-model="statusFilter" :label="t('history.filters.status')" :options="statusOptions" />
+    </div>
 
     <RouterLink
       v-if="jobs.activeJob"
@@ -87,10 +109,11 @@ function onEmptyAction() {
       @action="onEmptyAction"
     />
 
-    <ul v-else class="space-y-3">
-      <li v-for="job in jobs.history" :key="job.id">
+    <ul v-else-if="filteredHistory.length > 0" class="space-y-3">
+      <li v-for="job in filteredHistory" :key="job.id">
         <JobCard :job="job" />
       </li>
     </ul>
+    <RgEmpty v-else icon="history" :message="t('history.filters.none')" />
   </section>
 </template>

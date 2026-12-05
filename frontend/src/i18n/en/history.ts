@@ -14,6 +14,12 @@ export const history = {
     failed: 'Failed',
     inProgress: 'In progress',
   },
+  filters: {
+    all: 'All statuses',
+    status: 'Status',
+    search: 'Search destination',
+    none: 'No jobs match these filters.',
+  },
   mode: {
     move: 'Moved',
     copy: 'Copied',

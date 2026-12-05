@@ -1,3 +1,5 @@
+import type { UploadMetrics } from '@/api/uploads'
+
 export interface PersistedUpload {
   id: number
   file: File
@@ -10,6 +12,8 @@ export interface PersistedUpload {
   batch: number
   uploadId?: string
   received?: number
+  updatedAt?: number
+  metrics?: UploadMetrics
 }
 
 const DB_NAME = 'reorganizer'
@@ -38,7 +42,20 @@ export async function loadPersistedUploads(): Promise<PersistedUpload[]> {
   if (!db) return []
   return new Promise((resolve) => {
     const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll()
-    request.onsuccess = () => resolve(request.result as PersistedUpload[])
+    request.onsuccess = () => {
+      const now = Date.now()
+      const records = (request.result as PersistedUpload[]).filter((record) => {
+        const validFile = record.file instanceof Blob && record.file.size === record.size
+        const fresh = !record.updatedAt || now - record.updatedAt < 30 * 24 * 60 * 60 * 1000
+        return validFile && fresh && record.status !== ('done' as PersistedUpload['status'])
+      })
+      const stale = (request.result as PersistedUpload[]).filter((record) => !records.includes(record))
+      if (stale.length > 0) {
+        const tx = db.transaction(STORE_NAME, 'readwrite')
+        stale.forEach((record) => tx.objectStore(STORE_NAME).delete(record.id))
+      }
+      resolve(records)
+    }
     request.onerror = () => resolve([])
   })
 }

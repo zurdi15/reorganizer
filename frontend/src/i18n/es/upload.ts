@@ -12,6 +12,7 @@ export const upload = {
     // no se subió: ese nombre ya estaba en la bandeja (ajuste «Duplicados al
     // subir» = Saltar)
     skipped: 'Ya estaba en la bandeja',
+    localDuplicate: 'Selección duplicada',
   },
   summary: {
     uploading: '{n} subiendo',
@@ -20,6 +21,16 @@ export const upload = {
     skipped: '{n} ya estaban',
     errors: '{n} errores',
     keepOpen: 'Mantén la app abierta hasta que termine la subida',
+    paused: 'Subidas en pausa',
+    pause: 'Pausar',
+    resume: 'Reanudar',
+    background: {
+      idle: 'Background Sync listo',
+      registered: 'Background Sync gestionará los reintentos',
+      running: 'Background Sync está subiendo',
+      failed: 'Background Sync no disponible; se reintentará en la app',
+      unsupported: 'Background Sync no compatible',
+    },
     doneTitle: 'Subida completada',
     organizeNow: 'Organizar ahora',
     retryFailed: 'Reintentar fallidos',

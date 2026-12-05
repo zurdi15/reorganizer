@@ -80,13 +80,22 @@ const errorText = computed(() => {
       </p>
       <div class="mt-0.5 flex items-center gap-2 text-xs text-ink-muted">
         <span class="rg-metric shrink-0">{{ formatBytes(item.size) }}</span>
+        <span
+          v-if="item.metrics && (item.status === 'done' || item.status === 'error')"
+          class="truncate text-ink-faint"
+          data-testid="item-metrics"
+        >
+          {{ (item.metrics.speedBps / 1024 / 1024).toFixed(1) }} MB/s ·
+          {{ (item.metrics.durationMs / 1000).toFixed(1) }}s ·
+          {{ item.metrics.retries }} retries
+        </span>
         <span v-if="item.status === 'canceled'" class="truncate text-ink-faint" data-testid="item-canceled">
           {{ t('upload.queue.canceled') }}
         </span>
         <!-- saltado: no se subió porque ese nombre ya estaba en la bandeja
              (ajuste de duplicados de subida) — informativo, no un error -->
         <span v-else-if="item.status === 'skipped'" class="truncate text-ink-faint" data-testid="item-skipped">
-          {{ t('upload.queue.skipped') }}
+          {{ item.localDuplicate ? t('upload.queue.localDuplicate') : t('upload.queue.skipped') }}
         </span>
       </div>
       <RgProgress

@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     # nivel de log de la app (además de los access de uvicorn): INFO muestra lo
     # que HACE el backend (jobs, subidas, Immich); DEBUG añade el detalle fino
     log_level: str = "INFO"
+    app_version: str = "dev"
 
     @property
     def db_path(self) -> Path:

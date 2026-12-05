@@ -112,7 +112,8 @@ describe('api/uploads (chunked)', () => {
   })
 
   it('resyncs the offset when a chunk returns 409 chunk_out_of_order', async () => {
-    const { promise } = uploadFile(file)
+    const onMetrics = vi.fn()
+    const { promise } = uploadFile(file, { onMetrics })
     await flush()
     lastXhr().respond(201, JSON.stringify({ upload_id: 'U1', received: 0, total_size: 3 }))
 
@@ -132,6 +133,7 @@ describe('api/uploads (chunked)', () => {
     await flush()
     lastXhr().respond(201, JSON.stringify(RESULT))
     await expect(promise).resolves.toEqual([RESULT])
+    expect(onMetrics).toHaveBeenCalledWith(expect.objectContaining({ chunkErrors: 1 }))
   })
 
   it('resumes an existing session via GET instead of re-opening', async () => {

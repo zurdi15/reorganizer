@@ -13,6 +13,7 @@ const UPLOAD_PATH = /^\/api\/v1\/uploads\/session\/[^/]+$/
 const UPLOAD_DB = 'reorganizer'
 const UPLOAD_STORE = 'uploads'
 const CHUNK_SIZE = 8 * 1024 * 1024
+const activeUploads = new Map<number, AbortController>()
 
 interface BackgroundSyncEvent extends ExtendableEvent {
   tag: string
@@ -85,16 +86,24 @@ async function jsonResponse(response: Response): Promise<Record<string, unknown>
 }
 
 async function uploadInBackground(record: UploadRecord) {
+  const controller = new AbortController()
+  activeUploads.set(record.id, controller)
+  const signal = controller.signal
+  const request = (input: RequestInfo | URL, init: RequestInit = {}) =>
+    fetch(input, { ...init, signal })
+  self.clients.matchAll().then((clients) => clients.forEach((client) =>
+    client.postMessage({ type: 'background-upload-state', state: 'running' }),
+  ))
   let uploadId = record.uploadId
   let received = record.received ?? 0
   if (uploadId) {
-    const current = await fetch(`/api/v1/uploads/session/${uploadId}`, { credentials: 'include' })
+    const current = await request(`/api/v1/uploads/session/${uploadId}`, { credentials: 'include' })
     if (current.status === 404) uploadId = undefined
     else if (!current.ok) throw new Error('upload session check failed')
     else received = Number((await jsonResponse(current)).received ?? 0)
   }
   if (!uploadId) {
-    const opened = await fetch('/api/v1/uploads/session', {
+    const opened = await request('/api/v1/uploads/session', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
@@ -111,7 +120,7 @@ async function uploadInBackground(record: UploadRecord) {
   await updateUpload(record)
 
   while (received < record.file.size) {
-    const response = await fetch(`/api/v1/uploads/session/${uploadId}`, {
+    const response = await request(`/api/v1/uploads/session/${uploadId}`, {
       method: 'PUT',
       credentials: 'include',
       headers: { 'X-Chunk-Offset': String(received) },
@@ -132,17 +141,38 @@ async function uploadInBackground(record: UploadRecord) {
     await updateUpload(record)
   }
 
-  const completed = await fetch(`/api/v1/uploads/session/${uploadId}/complete`, {
+  const completed = await request(`/api/v1/uploads/session/${uploadId}/complete`, {
     method: 'POST',
     credentials: 'include',
   })
   if (!completed.ok) throw new Error('background completion failed')
   await removeUpload(record.id)
+  activeUploads.delete(record.id)
 }
 
 async function processUploads() {
-  for (const record of await pendingUploads()) await uploadInBackground(record)
+  for (const record of await pendingUploads()) {
+    if (!activeUploads.has(record.id)) await uploadInBackground(record)
+  }
 }
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'cancel-upload') return
+  event.waitUntil((async () => {
+    const id = Number(event.data.id)
+    activeUploads.get(id)?.abort()
+    activeUploads.delete(id)
+    const records = await pendingUploads()
+    const record = records.find((candidate) => candidate.id === id)
+    if (record?.uploadId) {
+      await fetch(`/api/v1/uploads/session/${record.uploadId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      }).catch(() => undefined)
+    }
+    await removeUpload(id)
+  })())
+})
 
 function openQueue(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -221,6 +251,9 @@ self.addEventListener('sync', (event) => {
   const syncEvent = event as BackgroundSyncEvent
   if (syncEvent.tag !== SYNC_TAG) return
   syncEvent.waitUntil((async () => {
+    await self.clients.matchAll().then((clients) => clients.forEach((client) =>
+      client.postMessage({ type: 'background-upload-state', state: 'running' }),
+    ))
     await processUploads()
     for (const queued of await queuedRequests()) {
       const headers = new Headers(queued.headers)
@@ -239,5 +272,13 @@ self.addEventListener('sync', (event) => {
         throw new Error('upload background retry deferred')
       }
     }
-  })())
+    await self.clients.matchAll().then((clients) => clients.forEach((client) =>
+      client.postMessage({ type: 'background-upload-state', state: 'idle' }),
+    ))
+  })().catch(async (error) => {
+    await self.clients.matchAll().then((clients) => clients.forEach((client) =>
+      client.postMessage({ type: 'background-upload-state', state: 'failed' }),
+    ))
+    throw error
+  }))
 })

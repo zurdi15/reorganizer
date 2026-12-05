@@ -21,6 +21,12 @@ export const history = {
     // está en /organize, aquí solo importa "no ha terminado"
     inProgress: 'En curso',
   },
+  filters: {
+    all: 'Todos los estados',
+    status: 'Estado',
+    search: 'Buscar destino',
+    none: 'Ningún trabajo coincide con estos filtros.',
+  },
   mode: {
     move: 'Movido',
     copy: 'Copiado',

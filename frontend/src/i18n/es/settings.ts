@@ -92,4 +92,23 @@ export const settings = {
     // el nombre no se traduce; la versión viene de package.json en build
     version: 'Reorganizer v{version}',
   },
+  status: {
+    title: 'Estado del sistema',
+    version: 'Versión desplegada',
+    backend: 'Backend',
+    healthy: 'Disponible',
+    unavailable: 'No disponible',
+    storage: 'Almacenamiento disponible',
+    recentUploads: 'Subidas recientes',
+    noUploads: 'No hay subidas en esta sesión.',
+    refresh: 'Actualizar',
+    uploadStates: {
+      queued: 'en cola',
+      uploading: 'subiendo',
+      done: 'subido',
+      error: 'fallido',
+      canceled: 'cancelado',
+      skipped: 'saltado',
+    },
+  },
 } as const

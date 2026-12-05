@@ -1,4 +1,5 @@
 import logging
+import shutil
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -93,7 +94,15 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @app.get(f"{API_PREFIX}/health", tags=["health"])
     def health():
-        return {"status": "ok"}
+        usage = shutil.disk_usage(settings.data_dir)
+        return {
+            "status": "ok",
+            "version": settings.app_version,
+            "storage": {
+                "free_bytes": usage.free,
+                "total_bytes": usage.total,
+            },
+        }
 
     if settings.serve_static and STATIC_DIR.is_dir():
         assets_dir = STATIC_DIR / "assets"

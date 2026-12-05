@@ -10,6 +10,7 @@ import { useRouter } from 'vue-router'
 import RgButton from '@/lib/RgButton.vue'
 import RgIcon from '@/lib/RgIcon.vue'
 import { useUploadsStore } from '@/stores/uploads'
+import { backgroundSyncState } from '@/lib/backgroundUploads'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -47,13 +48,32 @@ const finishedCount = computed(
     </p>
     <!-- hint pasivo del riesgo iOS: los XHR mueren en background -->
     <p v-if="uploads.active" class="mt-1 text-xs text-ink-faint" data-testid="summary-keep-open">
-      {{ t('upload.summary.keepOpen') }}
+      {{ uploads.paused ? t('upload.summary.paused') : t('upload.summary.keepOpen') }}
+    </p>
+    <p class="mt-1 text-xs text-ink-faint" data-testid="background-sync-status">
+      {{ t(`upload.summary.background.${backgroundSyncState}`) }}
     </p>
     <p v-if="drained" class="mt-1 flex items-center gap-2 text-sm text-ok" data-testid="summary-drained">
       <RgIcon name="check" :size="16" />
       {{ t('upload.summary.doneTitle') }}
     </p>
     <div class="mt-3 flex flex-wrap items-center gap-2">
+      <RgButton
+        v-if="uploads.active && !uploads.paused"
+        variant="ghost"
+        data-testid="pause-uploads"
+        @click="uploads.pause()"
+      >
+        {{ t('upload.summary.pause') }}
+      </RgButton>
+      <RgButton
+        v-if="uploads.active && uploads.paused"
+        variant="ghost"
+        data-testid="resume-uploads"
+        @click="uploads.resume()"
+      >
+        {{ t('upload.summary.resume') }}
+      </RgButton>
       <RgButton
         v-if="drained"
         variant="primary"

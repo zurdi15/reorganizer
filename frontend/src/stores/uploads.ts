@@ -6,11 +6,12 @@ import {
   deleteSession,
   type ResumeState,
   UploadAbortError,
+  type UploadMetrics,
   uploadFile,
   UploadSkippedError,
 } from '@/api/uploads'
 import { i18n } from '@/i18n'
-import { registerUploadBackgroundSync } from '@/lib/backgroundUploads'
+import { cancelBackgroundUpload, registerUploadBackgroundSync } from '@/lib/backgroundUploads'
 import {
   loadPersistedUploads,
   persistUpload,
@@ -18,6 +19,7 @@ import {
   type PersistedUpload,
 } from '@/lib/uploadPersistence'
 import { useToastStore } from '@/stores/toast'
+import { recordUploadMetric } from '@/lib/uploadMetrics'
 
 // Cola de subidas (fase 11, feature estrella). Agnóstica de vista: las
 // subidas siguen en background al navegar y el slab CTA del nav muestra el
@@ -47,6 +49,8 @@ export interface UploadItem {
   // con la lista virtualizada solo hay blob URLs de lo visible, no miles)
   // lote del slab al que pertenece (ver beginBatchIfDrained)
   batch: number
+  localDuplicate?: boolean
+  metrics?: UploadMetrics
 }
 
 export const UPLOAD_CONCURRENCY = 2
@@ -66,6 +70,7 @@ export const drainHooks = {
       // el refresh falló (red, backend): no es fatal — el evento WS
       // input-changed sigue cubriendo el refresco del listado
     }
+
   },
 }
 
@@ -107,6 +112,7 @@ export const useUploadsStore = defineStore('uploads', () => {
   //   `done` a propósito (nada se subió), pero cuentan como resueltos: el
   //   badge del nav suma `processed` para no quedarse clavado en 2/5
   const active = ref(false)
+  const paused = ref(false)
   const done = ref(0)
   const total = ref(0)
   const skipped = ref(0)
@@ -169,6 +175,8 @@ export const useUploadsStore = defineStore('uploads', () => {
         batch: item.batch,
         uploadId: resume?.uploadId,
         received: resume?.received,
+        updatedAt: Date.now(),
+        metrics: item.metrics,
       })
     }
     if (immediate) write()
@@ -222,6 +230,11 @@ export const useUploadsStore = defineStore('uploads', () => {
     if (list.length === 0) return
     beginBatchIfDrained()
     total.value += list.length
+    const seen = new Set(
+      items.value
+        .filter((item) => item.status !== 'canceled')
+        .map((item) => `${item.name}\u0000${item.size}\u0000${item.file.lastModified}`),
+    )
     let i = 0
     const CHUNK = 50
 
@@ -238,12 +251,21 @@ export const useUploadsStore = defineStore('uploads', () => {
           status: 'queued',
           progress: 0,
           batch: batchSeq,
+          localDuplicate: seen.has(`${file.name}\u0000${file.size}\u0000${file.lastModified}`),
         }
+        seen.add(`${file.name}\u0000${file.size}\u0000${file.lastModified}`)
         stats.queued++ // nace en cola (aún no está en la lista: sin setStatus)
         items.value.push(item)
         persist(item, true)
+        if (item.localDuplicate) {
+          setStatus(item, 'skipped')
+          item.progress = 1
+          item.errorSlug = 'local_duplicate'
+          skipped.value++
+        }
       }
       pump() // arranca subidas en cuanto hay items (no espera a toda la tanda)
+      if (i === list.length) checkDrain()
       if (i < list.length) scheduleIdle(pushChunk)
     }
     pushChunk()
@@ -254,6 +276,7 @@ export const useUploadsStore = defineStore('uploads', () => {
   // del contador y el siguiente candidato del cursor: cero recorridos de la
   // lista (start() marca `uploading`, así que el índice avanza a la vuelta).
   function pump() {
+    if (paused.value) return
     while (stats.uploading < UPLOAD_CONCURRENCY && cursor < items.value.length) {
       const item = items.value[cursor]
       if (item.status === 'queued') start(item)
@@ -285,6 +308,10 @@ export const useUploadsStore = defineStore('uploads', () => {
         item.progress = fraction
         persist(item)
       },
+      onMetrics: (metrics) => {
+        item.metrics = metrics
+        persist(item)
+      },
     })
     aborts.set(item.id, abort)
     promise
@@ -299,6 +326,12 @@ export const useUploadsStore = defineStore('uploads', () => {
         item.progress = 1
         done.value++
         resumes.delete(item.id) // sesión ya consumida por complete
+        recordUploadMetric({
+          uploadId: item.id,
+          status: 'done',
+          timestamp: Date.now(),
+          ...(item.metrics ?? { durationMs: 0, chunkErrors: 0, retries: 0, speedBps: 0 }),
+        })
       })
       .catch((error: unknown) => {
         // cancel() marca ANTES de abortar; el rechazo del XHR llega después
@@ -313,6 +346,12 @@ export const useUploadsStore = defineStore('uploads', () => {
           setStatus(item, 'error')
           item.errorSlug = slugFor(error)
           persist(item, true)
+          recordUploadMetric({
+            uploadId: item.id,
+            status: 'error',
+            timestamp: Date.now(),
+            ...(item.metrics ?? { durationMs: 0, chunkErrors: 0, retries: 0, speedBps: 0 }),
+          })
           void registerUploadBackgroundSync()
         }
       })
@@ -387,6 +426,7 @@ export const useUploadsStore = defineStore('uploads', () => {
       // nunca llegó a la red: fuera de la lista y su hueco del contador del
       // lote se devuelve (el slab no muestra fantasmas)
       dropSession(id)
+      cancelBackgroundUpload(id)
       stats.queued-- // sale de la lista entera, no cambia de estado
       forget(item)
       items.value.splice(index, 1)
@@ -399,6 +439,7 @@ export const useUploadsStore = defineStore('uploads', () => {
       // marcar ANTES de abortar (ver el catch de start)
       setStatus(item, 'canceled')
       aborts.get(id)?.()
+      cancelBackgroundUpload(id)
       dropSession(id)
     }
   }
@@ -461,7 +502,10 @@ export const useUploadsStore = defineStore('uploads', () => {
         progress: savedItem.progress,
         errorSlug: status === 'error' ? savedItem.errorSlug : undefined,
         batch: savedItem.batch,
+        localDuplicate: savedItem.errorSlug === 'local_duplicate',
+        metrics: savedItem.metrics,
       }
+
       items.value.push(item)
       stats[status]++
       if (savedItem.uploadId || savedItem.received !== undefined) {
@@ -475,6 +519,15 @@ export const useUploadsStore = defineStore('uploads', () => {
       batchSeq = Math.max(batchSeq, ...items.value.map((item) => item.batch))
       pump()
     }
+  }
+
+  function pause() {
+    paused.value = true
+  }
+
+  function resume() {
+    paused.value = false
+    pump()
   }
 
   // iOS suspende los XHR al pasar a background: los interrumpidos aparecen
@@ -503,6 +556,7 @@ export const useUploadsStore = defineStore('uploads', () => {
   return {
     items,
     active,
+    paused,
     done,
     total,
     skipped,
@@ -515,5 +569,7 @@ export const useUploadsStore = defineStore('uploads', () => {
     cancel,
     cancelPending,
     clearFinished,
+    pause,
+    resume,
   }
 })

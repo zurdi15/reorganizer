@@ -51,6 +51,13 @@ export interface UploadHandle {
   abort: () => void
 }
 
+export interface UploadMetrics {
+  durationMs: number
+  chunkErrors: number
+  retries: number
+  speedBps: number
+}
+
 interface ChunkErrorShape {
   status: number
   slug: string
@@ -102,11 +109,27 @@ export function uploadFile(
     onProgress?: (fraction: number) => void
     onResume?: (state: ResumeState) => void
     resume?: ResumeState
+    onMetrics?: (metrics: UploadMetrics) => void
   } = {},
 ): UploadHandle {
   const resume = opts.resume ?? {}
   let aborted = false
   let currentXhr: XMLHttpRequest | null = null
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
+  let chunkErrors = 0
+  let retries = 0
+  let lastReceived = resume.received ?? 0
+
+  function emitMetrics(received = lastReceived) {
+    lastReceived = received
+    const elapsed = Math.max(1, (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt)
+    opts.onMetrics?.({
+      durationMs: Math.round(elapsed),
+      chunkErrors,
+      retries,
+      speedBps: Math.round((received / elapsed) * 1000),
+    })
+  }
 
   // GET/POST sin progreso de subida (init de sesión y complete)
   function jsonRequest(
@@ -190,11 +213,23 @@ export function uploadFile(
           xhr.send(blob)
         })
       } catch (err) {
-        if (err instanceof UploadAbortError || err instanceof ChunkError) throw err
+        if (err instanceof UploadAbortError) throw err
+        if (err instanceof ChunkError) {
+          chunkErrors++
+          emitMetrics(offset)
+          throw err
+        }
         // fallo de red transitorio: backoff y reintento del mismo offset
         if (err instanceof OfflineError && attempt < CHUNK_RETRIES) {
+          chunkErrors++
+          retries++
+          emitMetrics(offset)
           await sleep(RETRY_BASE_MS * 2 ** attempt)
           continue
+        }
+        if (err instanceof OfflineError) {
+          chunkErrors++
+          emitMetrics(offset)
         }
         throw err
       }
@@ -225,10 +260,12 @@ export function uploadFile(
       }
       resume.received = received
       opts.onResume?.(resume)
+      emitMetrics(received)
     }
     const r = await jsonRequest('POST', `${BASE}/uploads/session/${resume.uploadId}/complete`)
     if (r.status >= 200 && r.status < 300) {
       opts.onProgress?.(1)
+      emitMetrics(file.size)
       return [JSON.parse(r.text) as UploadResult]
     }
     const info = parseDetail(r.text)

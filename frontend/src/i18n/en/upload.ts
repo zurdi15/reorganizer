@@ -8,6 +8,7 @@ export const upload = {
   queue: {
     canceled: 'Canceled',
     skipped: 'Already in the tray',
+    localDuplicate: 'Duplicate selection',
   },
   summary: {
     uploading: '{n} uploading',
@@ -16,6 +17,16 @@ export const upload = {
     skipped: '{n} already there',
     errors: '{n} failed',
     keepOpen: 'Keep the app open until the upload finishes',
+    paused: 'Uploads paused',
+    pause: 'Pause',
+    resume: 'Resume',
+    background: {
+      idle: 'Background Sync ready',
+      registered: 'Background Sync will handle retries',
+      running: 'Background Sync is uploading',
+      failed: 'Background Sync unavailable; retrying in the app',
+      unsupported: 'Background Sync is not supported',
+    },
     doneTitle: 'Upload complete',
     organizeNow: 'Organize now',
     retryFailed: 'Retry failed',
