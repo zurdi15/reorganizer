@@ -10,6 +10,13 @@ import {
   UploadSkippedError,
 } from '@/api/uploads'
 import { i18n } from '@/i18n'
+import { registerUploadBackgroundSync } from '@/lib/backgroundUploads'
+import {
+  loadPersistedUploads,
+  persistUpload,
+  removePersistedUpload,
+  type PersistedUpload,
+} from '@/lib/uploadPersistence'
 import { useToastStore } from '@/stores/toast'
 
 // Cola de subidas (fase 11, feature estrella). Agnóstica de vista: las
@@ -126,6 +133,8 @@ export const useUploadsStore = defineStore('uploads', () => {
     stats[item.status]--
     stats[next]++
     item.status = next
+    if (next === 'done' || next === 'canceled' || next === 'skipped') forget(item)
+    else persist(item, true)
     // un item revivido puede estar DETRÁS del cursor (retry de algo viejo):
     // rebobinar es O(1) y el siguiente pump ya lo encuentra
     if (next === 'queued') cursor = 0
@@ -139,6 +148,39 @@ export const useUploadsStore = defineStore('uploads', () => {
   // subida por trozos desde donde iba, no la reempieza (clave con GB en juego).
   // Fuera del estado reactivo: lo muta el api en cada trozo.
   const resumes = new Map<number, ResumeState>()
+
+  const persistTimers = new Map<number, ReturnType<typeof setTimeout>>()
+
+  function persist(item: UploadItem, immediate = false) {
+    const timer = persistTimers.get(item.id)
+    if (timer) clearTimeout(timer)
+    const write = () => {
+      persistTimers.delete(item.id)
+      const resume = resumes.get(item.id)
+      void persistUpload({
+        id: item.id,
+        file: item.file,
+        name: item.name,
+        size: item.size,
+        kind: item.kind,
+        status: item.status as PersistedUpload['status'],
+        progress: item.progress,
+        errorSlug: item.errorSlug,
+        batch: item.batch,
+        uploadId: resume?.uploadId,
+        received: resume?.received,
+      })
+    }
+    if (immediate) write()
+    else persistTimers.set(item.id, setTimeout(write, 250))
+  }
+
+  function forget(item: UploadItem) {
+    const timer = persistTimers.get(item.id)
+    if (timer) clearTimeout(timer)
+    persistTimers.delete(item.id)
+    void removePersistedUpload(item.id)
+  }
 
   function resumeFor(id: number): ResumeState {
     let state = resumes.get(id)
@@ -199,6 +241,7 @@ export const useUploadsStore = defineStore('uploads', () => {
         }
         stats.queued++ // nace en cola (aún no está en la lista: sin setStatus)
         items.value.push(item)
+        persist(item, true)
       }
       pump() // arranca subidas en cuanto hay items (no espera a toda la tanda)
       if (i < list.length) scheduleIdle(pushChunk)
@@ -232,6 +275,7 @@ export const useUploadsStore = defineStore('uploads', () => {
     let lastTs = 0
     const { promise, abort } = uploadFile(item.file, {
       resume: resumeFor(item.id),
+      onResume: () => persist(item, true),
       onProgress: (fraction) => {
         // throttle: aplica como mucho ~12 veces/seg, pero SIEMPRE el 1 final
         // (que la barra llegue a tope) para no dejarla congelada a medias
@@ -239,6 +283,7 @@ export const useUploadsStore = defineStore('uploads', () => {
         if (fraction < 1 && now - lastTs < PROGRESS_MIN_MS) return
         lastTs = now
         item.progress = fraction
+        persist(item)
       },
     })
     aborts.set(item.id, abort)
@@ -267,6 +312,8 @@ export const useUploadsStore = defineStore('uploads', () => {
           // se CONSERVA la sesión (resumes) para reanudar en el retry
           setStatus(item, 'error')
           item.errorSlug = slugFor(error)
+          persist(item, true)
+          void registerUploadBackgroundSync()
         }
       })
       .finally(() => {
@@ -328,6 +375,8 @@ export const useUploadsStore = defineStore('uploads', () => {
     const state = resumes.get(id)
     if (state?.uploadId) deleteSession(state.uploadId)
     resumes.delete(id)
+    const item = items.value.find((candidate) => candidate.id === id)
+    if (item) forget(item)
   }
 
   function cancel(id: number) {
@@ -339,10 +388,12 @@ export const useUploadsStore = defineStore('uploads', () => {
       // lote se devuelve (el slab no muestra fantasmas)
       dropSession(id)
       stats.queued-- // sale de la lista entera, no cambia de estado
+      forget(item)
       items.value.splice(index, 1)
       // el borrado corre los índices: el cursor apuntaría un item más allá
       if (index < cursor) cursor--
       if (item.batch === batchSeq && total.value > 0) total.value--
+      forget(item)
       checkDrain()
     } else if (item.status === 'uploading') {
       // marcar ANTES de abortar (ver el catch de start)
@@ -380,6 +431,7 @@ export const useUploadsStore = defineStore('uploads', () => {
     const keep: UploadItem[] = []
     for (const item of items.value) {
       if (item.status === 'done' || item.status === 'canceled' || item.status === 'skipped') {
+        forget(item)
         resumes.delete(item.id)
         stats[item.status]--
       } else {
@@ -390,22 +442,63 @@ export const useUploadsStore = defineStore('uploads', () => {
     cursor = 0 // la lista se ha reconstruido: el cursor viejo ya no vale
   }
 
+  async function restorePersisted() {
+    const saved = await loadPersistedUploads()
+    if (saved.length === 0) return
+    for (const savedItem of saved) {
+      if (items.value.some((item) => item.id === savedItem.id)) continue
+      const status: UploadStatus =
+        savedItem.status === 'uploading' || savedItem.errorSlug === 'offline'
+          ? 'queued'
+          : savedItem.status
+      const item: UploadItem = {
+        id: savedItem.id,
+        file: savedItem.file,
+        name: savedItem.name,
+        size: savedItem.size,
+        kind: savedItem.kind,
+        status,
+        progress: savedItem.progress,
+        errorSlug: status === 'error' ? savedItem.errorSlug : undefined,
+        batch: savedItem.batch,
+      }
+      items.value.push(item)
+      stats[status]++
+      if (savedItem.uploadId || savedItem.received !== undefined) {
+        resumes.set(item.id, { uploadId: savedItem.uploadId, received: savedItem.received })
+      }
+      nextId = Math.max(nextId, item.id + 1)
+      if (status === 'queued') total.value++
+    }
+    if (stats.queued > 0) {
+      active.value = true
+      batchSeq = Math.max(batchSeq, ...items.value.map((item) => item.batch))
+      pump()
+    }
+  }
+
   // iOS suspende los XHR al pasar a background: los interrumpidos aparecen
   // como error de RED (offline) al rechazarse su promesa. Al VOLVER a
   // foreground se auto-reanudan (su sesión por trozos sigue viva: continúan
   // desde received, sin re-subir los GB ya enviados) y se re-bombea la cola.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return
+    if (document.visibilityState !== 'visible') {
+      void registerUploadBackgroundSync()
+      return
+    }
     for (const item of items.value) {
       if (item.status === 'error' && item.errorSlug === 'offline') {
         beginBatchIfDrained()
         joinBatch(item)
         setStatus(item, 'queued')
         item.errorSlug = undefined
+        persist(item, true)
       }
     }
     pump()
   })
+
+  void restorePersisted()
 
   return {
     items,

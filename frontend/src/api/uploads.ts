@@ -98,7 +98,11 @@ export function deleteSession(uploadId: string): void {
 
 export function uploadFile(
   file: File,
-  opts: { onProgress?: (fraction: number) => void; resume?: ResumeState } = {},
+  opts: {
+    onProgress?: (fraction: number) => void
+    onResume?: (state: ResumeState) => void
+    resume?: ResumeState
+  } = {},
 ): UploadHandle {
   const resume = opts.resume ?? {}
   let aborted = false
@@ -132,6 +136,7 @@ export function uploadFile(
       const r = await jsonRequest('GET', `${BASE}/uploads/session/${resume.uploadId}`)
       if (r.status >= 200 && r.status < 300) {
         resume.received = (JSON.parse(r.text) as { received: number }).received
+        opts.onResume?.(resume)
         return resume.received
       }
       if (r.status !== 404) throw new ApiError(r.status, parseDetail(r.text).slug)
@@ -151,6 +156,7 @@ export function uploadFile(
     const session = JSON.parse(r.text) as { upload_id: string; received: number }
     resume.uploadId = session.upload_id
     resume.received = session.received
+    opts.onResume?.(resume)
     return session.received
   }
 
@@ -218,6 +224,7 @@ export function uploadFile(
         throw err
       }
       resume.received = received
+      opts.onResume?.(resume)
     }
     const r = await jsonRequest('POST', `${BASE}/uploads/session/${resume.uploadId}/complete`)
     if (r.status >= 200 && r.status < 300) {

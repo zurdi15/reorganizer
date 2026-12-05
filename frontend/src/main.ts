@@ -16,6 +16,9 @@ import App from './App.vue'
 import { i18n } from './i18n'
 import { router } from './router'
 import { initTheme } from './utils/theme'
+import { registerSW } from 'virtual:pwa-register'
+
+registerSW({ immediate: true })
 
 // el script inline de index.html ya aplicó la clase/meta correctas antes del
 // primer paint (evita el flash) — esto reafirma el estado y, sobre todo,

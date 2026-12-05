@@ -79,7 +79,8 @@ describe('api/uploads (chunked)', () => {
 
   it('opens a session, PUTs the chunk with X-Chunk-Offset and completes', async () => {
     const onProgress = vi.fn()
-    const { promise } = uploadFile(file, { onProgress })
+    const onResume = vi.fn()
+    const { promise } = uploadFile(file, { onProgress, onResume })
 
     await flush()
     let xhr = lastXhr()
@@ -89,6 +90,7 @@ describe('api/uploads (chunked)', () => {
     xhr.respond(201, JSON.stringify({ upload_id: 'U1', received: 0, total_size: 3 }))
 
     await flush()
+    expect(onResume).toHaveBeenLastCalledWith({ uploadId: 'U1', received: 0 })
     xhr = lastXhr()
     expect(xhr.method).toBe('PUT')
     expect(xhr.url).toBe('/api/v1/uploads/session/U1')
@@ -100,6 +102,7 @@ describe('api/uploads (chunked)', () => {
     xhr.respond(200, JSON.stringify({ received: 3 }))
 
     await flush()
+    expect(onResume).toHaveBeenLastCalledWith({ uploadId: 'U1', received: 3 })
     xhr = lastXhr()
     expect(xhr.method).toBe('POST')
     expect(xhr.url).toBe('/api/v1/uploads/session/U1/complete')

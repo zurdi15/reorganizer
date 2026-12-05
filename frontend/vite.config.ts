@@ -9,6 +9,9 @@ export default defineConfig({
     vue(),
     tailwindcss(),
     VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'autoUpdate',
       // shell precacheado, datos siempre online: sin cache de runtime del API
       workbox: {
@@ -17,6 +20,9 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         // el shell offline necesita las fuentes latin en el precache (por defecto
         // workbox solo mete js/css/html); los demás subsets quedan online-only
+        globPatterns: ['**/*.{js,css,html,svg,png,ico}', 'assets/*-latin-[0-9w]*.woff2'],
+      },
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico}', 'assets/*-latin-[0-9w]*.woff2'],
       },
       manifest: {
