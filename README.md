@@ -109,7 +109,7 @@ Requirements: [uv](https://docs.astral.sh/uv/), Node 22+ and `ffmpeg` (ffprobe) 
 
 ```
 backend/    FastAPI · SQLAlchemy 2 · Alembic · SQLite
-frontend/   Vue 3 · Vite 7 · TypeScript · Tailwind 4 · custom design system with generated tokens
+frontend/   Vue 3 · Vite 7 · TypeScript · Tailwind 4 · [Audhumla](https://github.com/zurdi15/audhumla) (shared UI library, reorganizer theme)
 Dockerfile  multi-stage: frontend build → python runtime
 ```
 

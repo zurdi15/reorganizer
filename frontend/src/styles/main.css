@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+@import 'audhumla/tailwind.css';
+@import 'audhumla/fonts.css';
+@import 'audhumla/base.css';
+@import 'audhumla/themes/reorganizer.css';
+
+/* Lo que es solo de Reorganizer. Colores, radios, tipografía, foco y
+   movimiento vienen de Audhumla (tema reorganizer): aquí no se define ninguno. */
+
+/* el scroll de la app vive DENTRO del <main> del shell (h-dvh + flex-1
+   min-h-0 overflow-y-auto — ver ShellView.vue): el documento nunca desborda */
+html {
+  overflow-y: auto;
+  /* corta el pull-to-refresh de Android: un tirón hacia abajo con la app
+     arriba del todo recargaría la página a media subida y vaciaría la cola.
+     -y none solo neutraliza el gesto vertical, sin tocar el scroll normal. */
+  overscroll-behavior-y: none;
+  /* scrollbar discreto: en html hereda a los scrollers internos */
+  scrollbar-width: thin;
+  scrollbar-color: var(--au-line-strong) transparent;
+}
+
+/* WebKit no hereda scrollbar-width/color: van por selector universal para
+   alcanzar el scroller raíz y los contenedores con overflow propio */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--au-line-strong);
+  border-radius: var(--au-radius-pill);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--au-accent);
+}
+
+/* reserva el hueco del scrollbar en el <main> del shell, para que cambiar de
+   una vista corta a una larga no mueva el contenido; contain evita que su
+   overscroll encadene al documento y reintroduzca el gesto de recarga */
+@utility rg-scroll-stable {
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+/* content-visibility: el navegador salta el layout/paint de las tarjetas
+   fuera de pantalla en la grid del input. `auto` recuerda el tamaño medido;
+   160px es la estimación inicial para que la barra no salte. */
+@utility rg-cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
+}
+
+/* pie de acción pegajoso (Subir, compose, plan): la acción principal siempre
+   a un dedo. En móvil se pega por encima de la barra inferior fija (~4rem +
+   safe-area); desde sm el nav vive en el rail y se pega al borde real. */
+@utility rg-sticky-bar {
+  position: sticky;
+  bottom: calc(4rem + env(safe-area-inset-bottom));
+
+  @media (width >= 40rem) {
+    bottom: 0;
+  }
+}
+
+/* respuesta táctil de los botones propios (tarjetas, chips, filas): solo
+   transform, dentro de la disciplina de movimiento */
+@utility rg-press {
+  transition: transform var(--au-dur-fast) var(--au-ease-out);
+
+  &:active {
+    transform: scale(0.96);
+  }
+}
+
+/* barras con scroll horizontal sin scrollbar visible: el corte de los items
+   ya dice que hay más */
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

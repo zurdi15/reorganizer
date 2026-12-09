@@ -4,13 +4,13 @@
 // ensureLoaded); Apariencia es local al dispositivo y se pinta siempre.
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuSpinner } from 'audhumla'
 
 import AppearanceCard from '@/components/settings/AppearanceCard.vue'
 import GeneralCard from '@/components/settings/GeneralCard.vue'
 import ImmichCard from '@/components/settings/ImmichCard.vue'
 import RulesCard from '@/components/settings/RulesCard.vue'
 import SystemStatusCard from '@/components/settings/SystemStatusCard.vue'
-import RgSpinner from '@/lib/RgSpinner.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { toastApiError } from '@/utils/apiErrors'
 
@@ -30,7 +30,7 @@ onMounted(() => {
     <SystemStatusCard />
 
     <div v-if="!store.loaded" class="flex justify-center py-10">
-      <RgSpinner size="lg" />
+      <AuSpinner :label="$t('common.loading')" class="text-accent size-9" />
     </div>
     <template v-else>
       <RulesCard />

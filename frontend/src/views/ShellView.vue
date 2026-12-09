@@ -8,7 +8,7 @@
 // En su lugar:
 //   - desktop (≥sm): RAIL VERTICAL a la izquierda (patrón Lightroom/gestor de
 //     medios) — marca arriba, filas ancho completo, la fila activa marcada
-//     con filo ámbar + relleno bg-slab + texto ámbar (NO subrayado).
+//     con filo ámbar + relleno bg-surface-raised + texto ámbar (NO subrayado).
 //   - móvil (<sm): barra inferior plana de 4 items iguales; el activo lleva
 //     un lozenge ámbar detrás del icono (NO slab elevado, NO barra deslizante).
 //   - subidas en curso: badge ámbar discreto en el item Subir (n/total en el
@@ -16,11 +16,11 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { AuIcon } from 'audhumla'
 
 import ActiveJobBand from '@/components/shell/ActiveJobBand.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import type { IconName } from '@/lib/icons'
 import { useUploadsStore } from '@/stores/uploads'
+import { icons, type IconName } from '@/lib/icons'
 
 // 4 secciones, TODAS iguales (Subir ya no es un CTA elevado): el rail de
 // desktop y la barra inferior de móvil comparten este mismo array.
@@ -50,12 +50,12 @@ watch(() => route.path, () => {
   <div class="h-dvh flex">
     <!-- RAIL VERTICAL (desktop): dos columnas — rail fijo + columna de
          contenido. hidden en móvil; ahí manda la barra inferior. -->
-    <aside class="hidden sm:flex sm:flex-col w-56 shrink-0 border-r border-line bg-stone">
+    <aside class="hidden sm:flex sm:flex-col w-56 shrink-0 border-r border-line bg-surface">
       <!-- marca: apertura de cámara ámbar + wordmark en la tipografía display
            (identidad fototeca/cuarto oscuro, no chat/workout) -->
       <div class="flex items-center gap-2.5 px-4 h-14 border-b border-line">
         <svg
-          class="text-amber shrink-0"
+          class="text-accent shrink-0"
           viewBox="0 0 24 24"
           width="22"
           height="22"
@@ -90,25 +90,25 @@ watch(() => route.path, () => {
           v-for="item in items"
           :key="item.name"
           :to="{ name: item.name }"
-          class="relative flex items-center gap-3 rounded-sm pl-4 pr-3 py-2.5 text-sm transition-colors"
+          class="relative flex items-center gap-3 rounded-ctl pl-4 pr-3 py-2.5 text-sm transition-colors"
           :class="route.name === item.name
-            ? 'bg-slab text-amber font-medium'
-            : 'text-ink-muted hover:bg-slab hover:text-ink'"
+            ? 'bg-surface-raised text-accent font-medium'
+            : 'text-ink-muted hover:bg-surface-raised hover:text-ink'"
         >
           <!-- filo ámbar de la fila activa: marca vertical en el borde, NO un
                subrayado deslizante (firma berserk retirada) -->
           <span
             v-if="route.name === item.name"
-            class="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-amber"
+            class="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-pill bg-accent"
             aria-hidden="true"
           />
-          <RgIcon :name="item.icon" :size="20" />
+          <AuIcon :icon="icons[item.icon]" size="lg" />
           <span>{{ $t(item.label) }}</span>
           <!-- badge de subidas en curso (reemplaza al slab CTA con glow):
                n/total del lote, visible desde cualquier sección -->
           <span
             v-if="item.name === 'upload' && uploads.active"
-            class="ml-auto rg-metric text-2xs px-1.5 py-0.5 rounded-full bg-amber/15 text-amber"
+            class="ml-auto au-metric text-2xs px-1.5 py-0.5 rounded-pill bg-accent/15 text-accent"
             data-testid="upload-badge-rail"
           >{{ $t('shell.uploadsActive', { done: uploads.processed, total: uploads.total }) }}</span>
         </RouterLink>
@@ -146,7 +146,7 @@ watch(() => route.path, () => {
 
     <!-- BARRA INFERIOR (móvil): 4 items iguales, plana. Oculta en desktop. -->
     <nav
-      class="fixed inset-x-0 bottom-0 z-(--rg-z-nav) border-t border-line bg-stone pb-[env(safe-area-inset-bottom)] sm:hidden"
+      class="fixed inset-x-0 bottom-0 z-nav border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden"
       :aria-label="$t('shell.nav.label')"
       data-testid="bottom-nav"
     >
@@ -160,23 +160,23 @@ watch(() => route.path, () => {
                  elevado y la barra deslizante): plano, sin glow. Todos los
                  items iguales, Subir incluido. -->
             <span
-              class="relative flex h-8 w-12 items-center justify-center rounded-full transition-colors"
-              :class="route.name === item.name ? 'bg-amber/15 text-amber' : 'text-ink-faint'"
+              class="relative flex h-8 w-12 items-center justify-center rounded-pill transition-colors"
+              :class="route.name === item.name ? 'bg-accent/15 text-accent' : 'text-ink-faint'"
               data-testid="bottom-nav-pill"
             >
-              <RgIcon :name="item.icon" :size="20" />
+              <AuIcon :icon="icons[item.icon]" size="lg" />
               <!-- punto ámbar de subidas en curso: visible desde cualquier
                    sección (equivalente móvil del badge n/total del rail) -->
               <span
                 v-if="item.name === 'upload' && uploads.active"
-                class="absolute top-0.5 right-2.5 h-2 w-2 rounded-full bg-amber ring-2 ring-stone"
+                class="absolute top-0.5 right-2.5 h-2 w-2 rounded-pill bg-accent ring-2 ring-surface"
                 data-testid="upload-badge-mobile"
                 aria-hidden="true"
               />
             </span>
             <span
               class="text-2xs tracking-wide"
-              :class="route.name === item.name ? 'text-amber' : 'text-ink-faint'"
+              :class="route.name === item.name ? 'text-accent' : 'text-ink-faint'"
             >{{ $t(item.label) }}</span>
           </RouterLink>
         </li>

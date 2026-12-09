@@ -9,17 +9,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { AuButton, AuCard, AuChip, AuIcon, AuProgress, AuSpinner } from 'audhumla'
 
-import RgBadge from '@/lib/RgBadge.vue'
-import RgButton from '@/lib/RgButton.vue'
-import RgCard from '@/lib/RgCard.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import RgProgress from '@/lib/RgProgress.vue'
-import RgSpinner from '@/lib/RgSpinner.vue'
-import type { IconName } from '@/lib/icons'
 import { useJobsStore } from '@/stores/jobs'
 import { useOrganizeStore } from '@/stores/organize'
 import type { JobStatus } from '@/types/api'
+import { icons, type IconName } from '@/lib/icons'
+import { BADGE_TONES } from '@/lib/tones'
 
 const { t, te } = useI18n()
 const router = useRouter()
@@ -32,6 +28,11 @@ const running = computed(() => organize.stage === 'running')
 const processed = computed(() =>
   job.value ? job.value.done + job.value.errors + job.value.skipped : 0,
 )
+// % junto a la barra, en mono (tabular-nums: no baila al cambiar de dígitos)
+const percent = computed(() => {
+  const total = job.value?.total ?? 0
+  return total > 0 ? Math.round(Math.min(1, processed.value / total) * 100) : 0
+})
 
 // entre el job-status terminal y el fetch del estado final, la foto local
 // puede decir aún `running`: el resumen final solo se pinta con un status
@@ -47,8 +48,8 @@ const TERMINAL: readonly JobStatus[] = [
 const terminal = computed(() => job.value !== null && TERMINAL.includes(job.value.status))
 
 const RESULT_ICONS: Partial<Record<JobStatus, { icon: IconName; cls: string }>> = {
-  completed: { icon: 'check', cls: 'text-ok' },
-  completed_with_errors: { icon: 'warning', cls: 'text-amber' },
+  completed: { icon: 'check', cls: 'text-success' },
+  completed_with_errors: { icon: 'warning', cls: 'text-accent' },
   cancelled: { icon: 'x', cls: 'text-ink-muted' },
   failed: { icon: 'warning', cls: 'text-danger' },
   interrupted: { icon: 'warning', cls: 'text-danger' },
@@ -110,25 +111,32 @@ function logKey(event: LogEvent, index: number): string {
 </script>
 
 <template>
-  <RgCard :title="running ? t('organize.progress.title') : t('organize.title')">
+  <AuCard :title="running ? t('organize.progress.title') : t('organize.title')">
     <!-- ejecución en vivo -->
     <div v-if="running" class="flex flex-col gap-3" data-testid="job-running">
       <div class="flex items-center justify-between gap-2">
-        <span class="rg-metric text-sm text-ink-muted" data-testid="job-processed">
+        <span class="au-metric text-sm text-ink-muted" data-testid="job-processed">
           {{ processed }}/{{ job?.total ?? 0 }}
         </span>
       </div>
-      <RgProgress :value="processed" :max="job?.total || 1" label />
+      <div class="flex items-center gap-3">
+        <AuProgress :value="processed" :max="job?.total || 1" :label="t('organize.progress.title')" />
+        <span class="au-metric shrink-0 text-sm text-ink-muted">{{ percent }}%</span>
+      </div>
       <div class="flex flex-wrap gap-2">
-        <RgBadge variant="ok" data-testid="counter-ok">
+        <AuChip size="sm" tone="success" data-testid="counter-ok">
           {{ t('organize.progress.ok', { n: job?.done ?? 0 }) }}
-        </RgBadge>
-        <RgBadge :variant="(job?.errors ?? 0) > 0 ? 'error' : 'neutral'" data-testid="counter-errors">
+        </AuChip>
+        <AuChip
+          size="sm"
+          :tone="BADGE_TONES[(job?.errors ?? 0) > 0 ? 'error' : 'neutral']"
+          data-testid="counter-errors"
+        >
           {{ t('organize.progress.errors', job?.errors ?? 0) }}
-        </RgBadge>
-        <RgBadge variant="neutral" data-testid="counter-skipped">
+        </AuChip>
+        <AuChip size="sm" tone="neutral" data-testid="counter-skipped">
           {{ t('organize.progress.skipped', job?.skipped ?? 0) }}
-        </RgBadge>
+        </AuChip>
       </div>
     </div>
 
@@ -136,7 +144,7 @@ function logKey(event: LogEvent, index: number): string {
     <div v-else class="flex flex-col gap-3" data-testid="job-done">
       <template v-if="terminal && job">
         <div class="flex items-center gap-2">
-          <RgIcon v-if="result" :name="result.icon" :size="20" :class="result.cls" />
+          <AuIcon v-if="result" :icon="icons[result.icon]" size="lg" :class="result.cls" />
           <span
             class="font-display font-semibold uppercase tracking-wide"
             :class="result?.cls"
@@ -146,23 +154,23 @@ function logKey(event: LogEvent, index: number): string {
           </span>
         </div>
         <p v-if="fatalError" class="text-sm text-danger" data-testid="job-fatal-error">{{ fatalError }}</p>
-        <p class="rg-metric text-sm text-ink-muted" data-testid="job-summary">
+        <p class="au-metric text-sm text-ink-muted" data-testid="job-summary">
           {{ t('organize.result.summary', job.done) }} ·
           {{ t('organize.progress.errors', job.errors) }} ·
           {{ t('organize.progress.skipped', job.skipped) }}
         </p>
 
         <div v-if="immichState" class="flex items-center gap-2" data-testid="immich-chip">
-          <RgBadge v-if="immichState === 'pending'" variant="neutral" data-testid="immich-pending">
-            <RgSpinner size="sm" />
+          <AuChip size="sm" v-if="immichState === 'pending'" tone="neutral" data-testid="immich-pending">
+            <AuSpinner :label="$t('common.loading')" class="text-accent" />
             {{ t('organize.result.immichPending') }}
-          </RgBadge>
-          <RgBadge v-else-if="immichState === 'ok'" variant="ok" data-testid="immich-ok">
+          </AuChip>
+          <AuChip size="sm" v-else-if="immichState === 'ok'" tone="success" data-testid="immich-ok">
             {{ t('organize.result.immichOk') }}
-          </RgBadge>
-          <RgBadge v-else-if="immichState === 'failed'" variant="error" data-testid="immich-failed">
+          </AuChip>
+          <AuChip size="sm" v-else-if="immichState === 'failed'" tone="danger" data-testid="immich-failed">
             {{ t('organize.result.immichFailed') }}
-          </RgBadge>
+          </AuChip>
           <!-- skipped: Immich sin configurar — el chip lleva a Ajustes -->
           <button
             v-else
@@ -171,13 +179,13 @@ function logKey(event: LogEvent, index: number): string {
             data-testid="immich-skipped"
             @click="router.push({ name: 'settings' })"
           >
-            <RgBadge variant="neutral">{{ t('organize.result.immichSkipped') }} →</RgBadge>
+            <AuChip size="sm" tone="neutral">{{ t('organize.result.immichSkipped') }} →</AuChip>
           </button>
         </div>
       </template>
       <!-- terminal aún sin confirmar por el fetch final: no inventar resumen -->
       <div v-else class="flex items-center gap-2 text-sm text-ink-muted">
-        <RgSpinner size="sm" />
+        <AuSpinner :label="$t('common.loading')" class="text-accent" />
       </div>
     </div>
 
@@ -187,11 +195,11 @@ function logKey(event: LogEvent, index: number): string {
       <span class="font-display text-2xs uppercase tracking-wider text-ink-faint">
         {{ t('organize.progress.log') }}
       </span>
-      <ul class="max-h-64 overflow-y-auto rounded-sm border border-line bg-void p-2" data-testid="job-log">
+      <ul class="max-h-64 overflow-y-auto rounded-ctl border border-line bg-canvas p-2" data-testid="job-log">
         <li
           v-for="(event, i) in logEvents"
           :key="logKey(event, i)"
-          class="rg-metric break-all py-0.5 text-xs"
+          class="au-metric break-all py-0.5 text-xs"
           :class="isDangerLine(event) ? 'text-danger' : 'text-ink-muted'"
         >
           {{ lineText(event) }}
@@ -200,33 +208,35 @@ function logKey(event: LogEvent, index: number): string {
     </div>
 
     <div class="mt-3">
-      <RgButton
+      <AuButton
+        variant="secondary"
+        tone="danger"
         v-if="running"
-        variant="danger"
         block
         :loading="organize.cancelling"
         data-testid="job-cancel"
         @click="organize.cancel()"
       >
         {{ t('organize.progress.cancel') }}
-      </RgButton>
+      </AuButton>
       <div v-else class="flex flex-col gap-2 sm:flex-row">
-        <RgButton
-          variant="ghost"
+        <AuButton
+          variant="secondary"
           class="sm:flex-1"
           data-testid="job-to-history"
           @click="router.push({ name: 'history' })"
         >
           {{ t('organize.result.toHistory') }}
-        </RgButton>
-        <RgButton
+        </AuButton>
+        <AuButton
+          variant="primary"
           class="sm:flex-1"
           data-testid="job-organize-more"
           @click="organize.reset()"
         >
           {{ t('organize.result.organizeMore') }}
-        </RgButton>
+        </AuButton>
       </div>
     </div>
-  </RgCard>
+  </AuCard>
 </template>

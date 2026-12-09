@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import RuleSheet from '../RuleSheet.vue'
 import type { RuleRead } from '@/api/rules'
 import { createI18nInstance } from '@/i18n'
+import { rendered } from '@/test/rendered'
 
 const RULE: RuleRead = {
   id: 4,
@@ -25,14 +26,17 @@ function jsonResponse(data: unknown, status = 200): Response {
   return { ok: status < 400, status, json: async () => data } as unknown as Response
 }
 
-function mountSheet(rule: RuleRead | null = RULE) {
+// AuDialog abre su <dialog> al montarse y pinta el contenido un tick después
+async function mountSheet(rule: RuleRead | null = RULE) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  return mount(RuleSheet, {
+  const wrapper = mount(RuleSheet, {
     props: { open: true, rule },
     global: { plugins: [pinia, createI18nInstance()] },
     attachTo: document.body,
   })
+  await flushPromises()
+  return wrapper
 }
 
 // la sheet teleporta a body: las queries van contra el documento
@@ -59,9 +63,9 @@ afterEach(() => {
 })
 
 describe('RuleSheet', () => {
-  it('seeds the form from the rule: conditions, dest template and live preview', () => {
+  it('seeds the form from the rule: conditions, dest template and live preview', async () => {
     vi.stubGlobal('fetch', vi.fn())
-    mountSheet()
+    await mountSheet()
 
     expect(inputOf('rule-name').value).toBe('Dron')
     expect(checkedLabel('rule-media-type')).toBe('Vídeo')
@@ -76,7 +80,7 @@ describe('RuleSheet', () => {
 
   it('warns inline about an unknown placeholder in the live preview', async () => {
     vi.stubGlobal('fetch', vi.fn())
-    mountSheet()
+    await mountSheet()
 
     setInput('rule-dest', 'video/{orientacion}')
     await flushPromises()
@@ -89,7 +93,7 @@ describe('RuleSheet', () => {
       jsonResponse({ ...RULE, filename_regex: null, camera_make: null }),
     )
     vi.stubGlobal('fetch', fetchMock)
-    const wrapper = mountSheet()
+    const wrapper = await mountSheet()
 
     // vaciar dos condiciones → deben viajar como null (borrado explícito)
     setInput('rule-regex', '')
@@ -116,7 +120,7 @@ describe('RuleSheet', () => {
   it('shows a 422 slug inline on its field (invalid_regex) and keeps the sheet open', async () => {
     const fetchMock = vi.fn(async () => jsonResponse({ detail: 'invalid_regex' }, 422))
     vi.stubGlobal('fetch', fetchMock)
-    const wrapper = mountSheet()
+    const wrapper = await mountSheet()
 
     setInput('rule-regex', '[')
     await flushPromises()
@@ -132,7 +136,7 @@ describe('RuleSheet', () => {
       jsonResponse({ ...RULE, id: 9 }, 201),
     )
     vi.stubGlobal('fetch', fetchMock)
-    mountSheet(null)
+    await mountSheet(null)
 
     // sin plantilla: error inline y CERO red
     ;(q('[data-testid="rule-save"]') as HTMLElement).click()
@@ -164,7 +168,7 @@ describe('RuleSheet', () => {
       jsonResponse({ matched_rule_id: 4, matched_rule_name: 'Dron', dest: 'video/vertical/dron/mini3/DJI_0042.MP4' }),
     )
     vi.stubGlobal('fetch', fetchMock)
-    mountSheet()
+    await mountSheet()
 
     setInput('rule-test-filename', 'DJI_0042.MP4')
     await flushPromises()
@@ -185,7 +189,7 @@ describe('RuleSheet', () => {
       'fetch',
       vi.fn(async () => jsonResponse({ matched_rule_id: null, matched_rule_name: null, dest: null })),
     )
-    mountSheet()
+    await mountSheet()
 
     setInput('rule-test-filename', 'nota.txt')
     await flushPromises()
@@ -198,10 +202,10 @@ describe('RuleSheet', () => {
   it('deletes only after the in-sheet confirm step, then closes', async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 204, json: async () => ({}) }) as unknown as Response)
     vi.stubGlobal('fetch', fetchMock)
-    const wrapper = mountSheet()
+    const wrapper = await mountSheet()
 
     ;(q('[data-testid="rule-delete"]') as HTMLElement).click()
-    await flushPromises()
+    await rendered()
     expect(fetchMock).not.toHaveBeenCalled()
 
     ;(q('[data-testid="rule-delete-confirm"]') as HTMLElement).click()

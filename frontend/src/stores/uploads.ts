@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref } from 'vue'
+import { toast } from 'audhumla'
 
 import { ApiError, OfflineError } from '@/api/client'
 import {
@@ -18,7 +19,6 @@ import {
   removePersistedUpload,
   type PersistedUpload,
 } from '@/lib/uploadPersistence'
-import { useToastStore } from '@/stores/toast'
 import { recordUploadMetric } from '@/lib/uploadMetrics'
 
 // Cola de subidas (fase 11, feature estrella). Agnóstica de vista: las
@@ -369,16 +369,14 @@ export const useUploadsStore = defineStore('uploads', () => {
     if (done.value > 0) {
       // el lote subió algo: refresh del input (ver drainHooks) + toast ok
       void drainHooks.refreshInput()
-      useToastStore().push(
-        'ok',
+      toast.success(
         i18n.global.t('upload.toastDone', { n: done.value }, done.value),
       )
     }
     if (skipped.value > 0) {
       // aviso aparte (y no de error): los saltados no cambiaron la bandeja,
       // pero el usuario tiene que enterarse de que no se subieron
-      useToastStore().push(
-        'info',
+      toast.info(
         i18n.global.t('upload.toastSkipped', { n: skipped.value }, skipped.value),
       )
     }

@@ -1,10 +1,12 @@
+import { h, type FunctionalComponent } from 'vue'
+
 // Set de iconos propio de Reorganizer (sustituye a las runas de berserk):
 // SVG inline de 24×24, stroke consistente (currentColor, width 2, caps y
 // joins redondeados, fill none). Cada icono es una lista de `d` de <path> —
-// nunca markup crudo (nada de v-html): RgIcon.vue los renderiza como nodos.
+// nunca markup crudo (nada de v-html): draw() los renderiza como nodos.
 // Los círculos se expresan como pares de arcos para no necesitar <circle>.
 
-export const icons = {
+const paths = {
   // marco + sol + montaña
   photo: [
     'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
@@ -59,4 +61,31 @@ export const icons = {
   ],
 } as const
 
-export type IconName = keyof typeof icons
+export type IconName = keyof typeof paths
+
+// Cada icono como componente, que es lo que piden AuIcon, AuButton y
+// AuEmptyState (`:icon`). Atributos explícitos y sin herencia automática: así
+// el stroke-width y la clase de tamaño que pone AuIcon pisan los de aquí.
+function draw(d: readonly string[]): FunctionalComponent {
+  const icon: FunctionalComponent = (_, { attrs }) =>
+    h(
+      'svg',
+      {
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': 2,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true',
+        ...attrs,
+      },
+      d.map((path) => h('path', { d: path })),
+    )
+  icon.inheritAttrs = false
+  return icon
+}
+
+export const icons = Object.fromEntries(
+  Object.entries(paths).map(([name, d]) => [name, draw(d)]),
+) as Record<IconName, FunctionalComponent>

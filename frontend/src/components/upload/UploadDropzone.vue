@@ -7,8 +7,9 @@
 // cuanto la cola tiene items.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuIcon } from 'audhumla'
+import { icons } from '@/lib/icons'
 
-import RgIcon from '@/lib/RgIcon.vue'
 
 const props = withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
 const emit = defineEmits<{ files: [files: File[]] }>()
@@ -82,9 +83,9 @@ function onPick(event: Event) {
     <button
       type="button"
       data-testid="dropzone-button"
-      class="rg-press w-full rounded-md border-2 border-dashed transition-colors"
+      class="rg-press w-full rounded-card border-2 border-dashed transition-colors"
       :class="[
-        dragging ? 'border-amber text-amber' : 'border-line-strong text-ink-muted hover:border-amber hover:text-ink',
+        dragging ? 'border-accent text-accent' : 'border-line-strong text-ink-muted hover:border-accent hover:text-ink',
         props.compact
           ? 'flex items-center justify-center gap-2 px-4 py-3'
           : 'flex flex-col items-center justify-center gap-3 p-6',
@@ -93,20 +94,20 @@ function onPick(event: Event) {
       @click="input?.click()"
     >
       <template v-if="props.compact">
-        <RgIcon name="upload" :size="20" />
+        <AuIcon :icon="icons.upload" size="lg" />
         <span class="font-display text-sm uppercase tracking-wide">{{ t('upload.dropzone.addMore') }}</span>
       </template>
       <template v-else>
-        <RgIcon name="upload" :size="48" />
+        <AuIcon :icon="icons.upload" class="size-12" />
         <span class="font-display font-semibold uppercase tracking-wide">{{ t('upload.dropzone.cta') }}</span>
         <span class="hidden text-sm text-ink-faint sm:block">{{ t('upload.dropzone.hint') }}</span>
       </template>
     </button>
-    <!-- glow ámbar mientras se arrastra CON archivos por encima (mismo halo
-         tokenizado que el slab CTA del nav) -->
+    <!-- glow ámbar mientras se arrastra CON archivos por encima (el halo del
+         acento del tema, shadow-glow) -->
     <span
       v-if="dragging"
-      class="pointer-events-none absolute inset-0 rounded-md shadow-(--rg-shadow-amber)"
+      class="pointer-events-none absolute inset-0 rounded-card shadow-glow"
       aria-hidden="true"
       data-testid="dropzone-glow"
     />

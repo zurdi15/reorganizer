@@ -3,21 +3,13 @@
 // En Android, <select>/<input type="date|time|..."> abren el picker nativo
 // del SO — fuera de la estética del sistema de diseño. Este test recorre
 // TODO src/ y falla si algún consumidor reintroduce uno de estos controles
-// en vez de usar RgSelect. (Herencia berserk; aquí la única exención es
-// RgSelect.vue — no hay primitivas de fecha/hora porque Reorganizer no pide
-// fechas a mano: las saca del EXIF.)
+// en vez de usar AuSelect de Audhumla. (Herencia berserk; no hay primitivas
+// de fecha/hora porque Reorganizer no pide fechas a mano: las saca del EXIF.)
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const SRC_DIR = fileURLToPath(new URL('..', import.meta.url))
-
-// la propia primitiva está exenta: es el reemplazo sancionado
-const EXEMPT = ['/lib/RgSelect.vue']
-
-function isExempt(path: string): boolean {
-  return EXEMPT.some((suffix) => path.endsWith(suffix))
-}
 
 function walkVueFiles(dir: string): string[] {
   let files: string[] = []
@@ -44,14 +36,14 @@ const SELECT_RE = /<select[\s/>]/
 const NATIVE_TYPE_RE = /type\s*=\s*["']*(date|time|datetime-local|month|week|color)\b/
 
 describe('no native OS form pickers left in src/', () => {
-  const files = walkVueFiles(SRC_DIR).filter((f) => !isExempt(f))
+  const files = walkVueFiles(SRC_DIR)
 
-  it('no literal <select> element anywhere outside RgSelect.vue itself', () => {
+  it('no literal <select> element anywhere', () => {
     const offenders = files.filter((f) => SELECT_RE.test(readFileSync(f, 'utf-8')))
     expect(offenders).toEqual([])
   })
 
-  it('no native-picker input type (date/time/datetime-local/month/week/color), static or bound, outside the primitive itself', () => {
+  it('no native-picker input type (date/time/datetime-local/month/week/color), static or bound', () => {
     const offenders = files.filter((f) => NATIVE_TYPE_RE.test(readFileSync(f, 'utf-8')))
     expect(offenders).toEqual([])
   })

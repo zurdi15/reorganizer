@@ -1,6 +1,6 @@
 import { ApiError, OfflineError } from '@/api/client'
 import { i18n } from '@/i18n'
-import { useToastStore } from '@/stores/toast'
+import { toast } from 'audhumla'
 
 // tres niveles de fallback, nunca directo a "Algo ha fallado" (herencia
 // berserk) — 1) el slug específico (del backend o reconstruido por client.ts
@@ -9,7 +9,7 @@ import { useToastStore } from '@/stores/toast'
 // cuál era; 3) errors.generic, solo cuando no hay ninguna pista aprovechable.
 export function toastApiError(error: unknown) {
   const message = resolveApiErrorMessage(error)
-  useToastStore().push('error', message)
+  toast.danger(message)
 }
 
 export function resolveApiErrorMessage(error: unknown): string {

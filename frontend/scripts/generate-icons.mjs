@@ -1,7 +1,7 @@
 // Rasteriza los SVG del icono a los PNG que exige el manifest PWA.
-// El fondo coincide con bg-void del tema oscuro (#0C0C0E → rgb 12,12,14):
-// el hex vive duplicado aquí a propósito — sharp no puede importar
-// tokens/index.ts sin arrastrar toda la toolchain de TS a este script.
+// El fondo coincide con el canvas del esquema oscuro del tema reorganizer de
+// Audhumla (#0C0C0E → rgb 12,12,14), duplicado aquí a propósito: el script
+// corre suelto con node y no necesita la librería para un color.
 import sharp from 'sharp'
 import path from 'path'
 import { fileURLToPath } from 'url'

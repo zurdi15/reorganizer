@@ -42,11 +42,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
-      # Gate anti-drift: tokens.css se genera desde src/tokens; si regenerarlo
-      # produce un diff, alguien tocó los tokens sin regenerar el CSS commiteado
-      - run: npm run build:tokens && git diff --exit-code src/styles/tokens.css
       - run: npm run test
-      # build ya encadena guard:tokens, vue-tsc, vite build y guard:utilities
+      # build ya encadena los guards de Audhumla, vue-tsc, vite build y guard:utilities
       - run: npm run build
 
   docker:

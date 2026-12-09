@@ -70,7 +70,7 @@ describe('ShellView', () => {
     // en /organize el enlace activo es el primero (índice 0)
     const activeOrganize = rail.get('a[aria-current="page"]')
     expect(activeOrganize.text()).toContain('Organizar')
-    expect(activeOrganize.classes()).toContain('text-amber')
+    expect(activeOrganize.classes()).toContain('text-accent')
     expect(rail.findAll('a[aria-current="page"]')).toHaveLength(1)
 
     await router.push({ name: 'settings' })
@@ -86,13 +86,13 @@ describe('ShellView', () => {
 
     const activeLink = bottom.get('a[aria-current="page"]')
     expect(activeLink.text()).toContain('Organizar')
-    expect(activeLink.get('[data-testid="bottom-nav-pill"]').classes()).toContain('bg-amber/15')
+    expect(activeLink.get('[data-testid="bottom-nav-pill"]').classes()).toContain('bg-accent/15')
 
     await router.push({ name: 'history' })
     await nextTick()
     const nowActive = bottom.get('a[aria-current="page"]')
     expect(nowActive.text()).toContain('Historial')
-    expect(nowActive.get('[data-testid="bottom-nav-pill"]').classes()).toContain('bg-amber/15')
+    expect(nowActive.get('[data-testid="bottom-nav-pill"]').classes()).toContain('bg-accent/15')
   })
 
   it('shows the uploads badge on the Upload item (rail n/total + mobile dot) while uploads are active (uploads store contract)', async () => {

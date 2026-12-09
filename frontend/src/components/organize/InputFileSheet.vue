@@ -6,24 +6,20 @@
 // caro y la grid no debe dispararlo en lote.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuButton, AuChip, AuDialog, AuSpinner, toast } from 'audhumla'
 
 import { inputThumbUrl, probeInputFile } from '@/api/input'
-import RgBadge from '@/lib/RgBadge.vue'
-import RgButton from '@/lib/RgButton.vue'
-import RgSheet from '@/lib/RgSheet.vue'
-import RgSpinner from '@/lib/RgSpinner.vue'
 import { useInputStore } from '@/stores/input'
-import { useToastStore } from '@/stores/toast'
 import type { InputFile, InputProbe } from '@/types/api'
 import { resolveApiErrorMessage, toastApiError } from '@/utils/apiErrors'
 import { formatBytes, formatRelativeDate } from '@/utils/format'
+import { BADGE_TONES } from '@/lib/tones'
 
 const props = defineProps<{ file: InputFile | null }>()
 const emit = defineEmits<{ close: [] }>()
 
 const { t, locale } = useI18n()
 const input = useInputStore()
-const toast = useToastStore()
 
 const probe = ref<InputProbe | null>(null)
 const probeLoading = ref(false)
@@ -88,7 +84,7 @@ async function confirmDelete() {
   deleting.value = true
   try {
     await input.removeFile(props.file.path)
-    toast.push('ok', t('organize.sheet.deleted'))
+    toast.success(t('organize.sheet.deleted'))
     emit('close')
   } catch (error) {
     toastApiError(error)
@@ -99,10 +95,14 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <RgSheet :open="file !== null" :title="t('organize.sheet.title')" @close="emit('close')">
+  <AuDialog
+    :open="file !== null"
+    :title="t('organize.sheet.title')"
+    @update:open="(value) => value || emit('close')"
+  >
     <div v-if="file" class="flex flex-col gap-4">
       <!-- nombre en mono, SIEMPRE como nodo de texto (anti-XSS) -->
-      <p class="rg-metric break-all text-sm text-ink" data-testid="sheet-filename">{{ file.name }}</p>
+      <p class="au-metric break-all text-sm text-ink" data-testid="sheet-filename">{{ file.name }}</p>
 
       <!-- preview grande: también thumb=1 (JPEG 512px) — nunca originales -->
       <img
@@ -111,29 +111,29 @@ async function confirmDelete() {
         :alt="file.name"
         loading="lazy"
         decoding="async"
-        class="max-h-[45dvh] w-full rounded-sm border border-line bg-void object-contain"
+        class="max-h-[45dvh] w-full rounded-ctl border border-line bg-canvas object-contain"
         data-testid="sheet-preview"
         @error="previewFailed = true"
       />
 
       <div class="flex flex-wrap items-center gap-2">
-        <RgBadge :variant="file.kind">{{ t(`organize.kinds.${file.kind}`) }}</RgBadge>
-        <span class="rg-metric text-sm text-ink-muted">{{ formatBytes(file.size_bytes) }}</span>
+        <AuChip size="sm" :tone="BADGE_TONES[file.kind]">{{ t(`organize.kinds.${file.kind}`) }}</AuChip>
+        <span class="au-metric text-sm text-ink-muted">{{ formatBytes(file.size_bytes) }}</span>
         <!-- mtime es epoch en SEGUNDOS: a milisegundos antes de construir el Date -->
-        <span class="rg-metric text-sm text-ink-muted">{{ formatRelativeDate(new Date(file.mtime * 1000), locale) }}</span>
+        <span class="au-metric text-sm text-ink-muted">{{ formatRelativeDate(new Date(file.mtime * 1000), locale) }}</span>
       </div>
 
       <!-- ficha del probe: EXIF/cámara/regla en mono -->
-      <div class="rounded-sm border border-line bg-void p-3" data-testid="sheet-probe">
+      <div class="rounded-ctl border border-line bg-canvas p-3" data-testid="sheet-probe">
         <div v-if="probeLoading" class="flex items-center gap-2 text-sm text-ink-muted">
-          <RgSpinner size="sm" />
+          <AuSpinner :label="$t('common.loading')" class="text-accent" />
           <span>{{ t('organize.sheet.probing') }}</span>
         </div>
         <p v-else-if="probeError" class="text-sm text-danger">{{ probeError }}</p>
         <dl v-else-if="probe" class="flex flex-col gap-1.5">
           <div v-for="row in probeRows" :key="row.key" class="flex items-baseline justify-between gap-3">
             <dt class="shrink-0 text-xs text-ink-faint">{{ t(`organize.sheet.${row.key}`) }}</dt>
-            <dd class="rg-metric break-all text-right text-sm text-ink">{{ row.value }}</dd>
+            <dd class="au-metric break-all text-right text-sm text-ink">{{ row.value }}</dd>
           </div>
         </dl>
       </div>
@@ -141,31 +141,38 @@ async function confirmDelete() {
       <!-- borrado en dos pasos, dentro de la sheet: el primer tap arma la
            confirmación, el segundo ejecuta; cancelar la desarma -->
       <div class="flex flex-col gap-2">
-        <RgButton
+        <AuButton
+          variant="secondary"
+          tone="danger"
           v-if="!confirmingDelete"
-          variant="danger"
           block
           data-testid="sheet-delete"
           @click="confirmingDelete = true"
         >
           {{ t('organize.sheet.delete') }}
-        </RgButton>
+        </AuButton>
         <template v-else>
           <p class="text-center text-sm text-danger">{{ t('organize.sheet.deleteWarning') }}</p>
-          <RgButton
-            variant="danger"
+          <AuButton
+            variant="primary"
+            tone="danger"
             block
             :loading="deleting"
             data-testid="sheet-delete-confirm"
             @click="confirmDelete"
           >
             {{ t('organize.sheet.deleteConfirm') }}
-          </RgButton>
-          <RgButton variant="ghost" block data-testid="sheet-delete-cancel" @click="confirmingDelete = false">
+          </AuButton>
+          <AuButton
+            variant="secondary"
+            block
+            data-testid="sheet-delete-cancel"
+            @click="confirmingDelete = false"
+          >
             {{ t('common.cancel') }}
-          </RgButton>
+          </AuButton>
         </template>
       </div>
     </div>
-  </RgSheet>
+  </AuDialog>
 </template>

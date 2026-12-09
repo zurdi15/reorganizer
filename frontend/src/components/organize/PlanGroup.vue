@@ -5,12 +5,12 @@
 // documentado del Reorganizer viejo). Colapsado por defecto (mobile-first).
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuIcon } from 'audhumla'
 
 import { inputThumbUrl } from '@/api/input'
-import RgIcon from '@/lib/RgIcon.vue'
-import type { IconName } from '@/lib/icons'
 import type { JobItem } from '@/types/api'
 import type { PlanGroup } from '@/utils/planGroups'
+import { icons, type IconName } from '@/lib/icons'
 
 const props = defineProps<{ group: PlanGroup }>()
 const { t } = useI18n()
@@ -40,7 +40,7 @@ const label = computed(() => props.group.subfolder || t('organize.plan.rootGroup
 </script>
 
 <template>
-  <div class="rounded-sm border border-line bg-void">
+  <div class="rounded-ctl border border-line bg-canvas">
     <button
       type="button"
       class="flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left"
@@ -49,18 +49,17 @@ const label = computed(() => props.group.subfolder || t('organize.plan.rootGroup
       @click="open = !open"
     >
       <span class="flex min-w-0 items-center gap-2">
-        <RgIcon name="folder" :size="16" class="shrink-0 text-ink-faint" />
-        <span class="rg-metric truncate text-sm text-ink" data-testid="plan-group-name">{{ label }}</span>
+        <AuIcon :icon="icons.folder" class="shrink-0 text-ink-faint" />
+        <span class="au-metric truncate text-sm text-ink" data-testid="plan-group-name">{{ label }}</span>
       </span>
       <span class="flex shrink-0 items-center gap-2">
-        <span class="rg-metric text-sm text-ink-muted" data-testid="plan-group-count">
+        <span class="au-metric text-sm text-ink-muted" data-testid="plan-group-count">
           {{ t('organize.fileCount', group.rows.length) }}
         </span>
-        <RgIcon
-          name="chevron-down"
-          :size="16"
-          class="text-ink-faint transition-transform"
+        <AuIcon
+          :icon="icons['chevron-down']"
           :class="open && 'rotate-180'"
+          class="text-ink-faint transition-transform"
         />
       </span>
     </button>
@@ -77,15 +76,15 @@ const label = computed(() => props.group.subfolder || t('organize.plan.rootGroup
           alt=""
           loading="lazy"
           decoding="async"
-          class="h-8 w-8 shrink-0 rounded-xs border border-line object-cover"
+          class="h-8 w-8 shrink-0 rounded-inner border border-line object-cover"
           @error="markFailed(row.item.id)"
         />
         <span v-else class="flex h-8 w-8 shrink-0 items-center justify-center text-ink-faint">
-          <RgIcon :name="fallbackIcon(row.item)" :size="16" />
+          <AuIcon :icon="icons[fallbackIcon(row.item)]" />
         </span>
-        <span class="rg-metric min-w-0 flex-1 truncate text-xs text-ink">{{ row.item.source_path }}</span>
-        <RgIcon name="arrow-right" :size="12" class="shrink-0 text-ink-faint" />
-        <span class="rg-metric min-w-0 flex-1 truncate text-right text-xs text-ink-muted">{{ row.relDest }}</span>
+        <span class="au-metric min-w-0 flex-1 truncate text-xs text-ink">{{ row.item.source_path }}</span>
+        <AuIcon :icon="icons['arrow-right']" size="xs" class="shrink-0 text-ink-faint" />
+        <span class="au-metric min-w-0 flex-1 truncate text-right text-xs text-ink-muted">{{ row.relDest }}</span>
       </li>
     </ul>
   </div>

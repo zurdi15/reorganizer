@@ -6,11 +6,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { AuButton, AuIcon } from 'audhumla'
 
-import RgButton from '@/lib/RgButton.vue'
-import RgIcon from '@/lib/RgIcon.vue'
 import { useUploadsStore } from '@/stores/uploads'
 import { backgroundSyncState } from '@/lib/backgroundUploads'
+import { icons } from '@/lib/icons'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -42,8 +42,8 @@ const finishedCount = computed(
 </script>
 
 <template>
-  <footer class="rg-sticky-bar rg-chrome-bg z-10 -mx-4 border-t border-line px-4 py-3">
-    <p v-if="line" class="rg-metric text-sm text-ink-muted" data-testid="summary-line">
+  <footer class="rg-sticky-bar bg-canvas z-10 -mx-4 border-t border-line px-4 py-3">
+    <p v-if="line" class="au-metric text-sm text-ink-muted" data-testid="summary-line">
       {{ line }}
     </p>
     <!-- hint pasivo del riesgo iOS: los XHR mueren en background -->
@@ -53,60 +53,60 @@ const finishedCount = computed(
     <p class="mt-1 text-xs text-ink-faint" data-testid="background-sync-status">
       {{ t(`upload.summary.background.${backgroundSyncState}`) }}
     </p>
-    <p v-if="drained" class="mt-1 flex items-center gap-2 text-sm text-ok" data-testid="summary-drained">
-      <RgIcon name="check" :size="16" />
+    <p v-if="drained" class="mt-1 flex items-center gap-2 text-sm text-success" data-testid="summary-drained">
+      <AuIcon :icon="icons.check" />
       {{ t('upload.summary.doneTitle') }}
     </p>
     <div class="mt-3 flex flex-wrap items-center gap-2">
-      <RgButton
+      <AuButton
+        variant="secondary"
         v-if="uploads.active && !uploads.paused"
-        variant="ghost"
         data-testid="pause-uploads"
         @click="uploads.pause()"
       >
         {{ t('upload.summary.pause') }}
-      </RgButton>
-      <RgButton
+      </AuButton>
+      <AuButton
+        variant="secondary"
         v-if="uploads.active && uploads.paused"
-        variant="ghost"
         data-testid="resume-uploads"
         @click="uploads.resume()"
       >
         {{ t('upload.summary.resume') }}
-      </RgButton>
-      <RgButton
-        v-if="drained"
+      </AuButton>
+      <AuButton
         variant="primary"
+        v-if="drained"
         data-testid="organize-now"
         @click="router.push({ name: 'organize' })"
       >
         {{ t('upload.summary.organizeNow') }}
-        <RgIcon name="arrow-right" :size="16" />
-      </RgButton>
-      <RgButton
+        <AuIcon :icon="icons['arrow-right']" />
+      </AuButton>
+      <AuButton
+        variant="secondary"
         v-if="uploads.stats.error > 0"
-        variant="ghost"
         data-testid="retry-failed"
         @click="uploads.retryFailed()"
       >
         {{ t('upload.summary.retryFailed') }}
-      </RgButton>
-      <RgButton
+      </AuButton>
+      <AuButton
+        variant="secondary"
         v-if="uploads.stats.queued > 0"
-        variant="ghost"
         data-testid="cancel-pending"
         @click="uploads.cancelPending()"
       >
         {{ t('upload.summary.cancelPending') }}
-      </RgButton>
-      <RgButton
+      </AuButton>
+      <AuButton
+        variant="secondary"
         v-if="finishedCount > 0"
-        variant="ghost"
         data-testid="clear-finished"
         @click="uploads.clearFinished()"
       >
         {{ t('upload.summary.clearFinished') }}
-      </RgButton>
+      </AuButton>
     </div>
   </footer>
 </template>

@@ -6,15 +6,15 @@
 // destino vive arriba del todo y su CTA aquí, pegado abajo: llegue donde
 // llegue el usuario en la grid, la acción sigue a un dedo de distancia.
 //
-// El pegado lo pone .rg-sticky-bar (base.css), compartido con el pie de Subir
+// El pegado lo pone la utilidad rg-sticky-bar (styles/main.css), compartido con el pie de Subir
 // y con la barra de la etapa plan.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuButton, AuIcon } from 'audhumla'
 
-import RgButton from '@/lib/RgButton.vue'
-import RgIcon from '@/lib/RgIcon.vue'
 import { useInputStore } from '@/stores/input'
 import { useOrganizeStore } from '@/stores/organize'
+import { icons } from '@/lib/icons'
 
 const emit = defineEmits<{ edit: [] }>()
 
@@ -30,21 +30,21 @@ const disabled = computed(
 </script>
 
 <template>
-  <footer class="rg-sticky-bar rg-chrome-bg z-10 -mx-4 border-t border-line px-4 py-3">
+  <footer class="rg-sticky-bar bg-canvas z-10 -mx-4 border-t border-line px-4 py-3">
     <div class="flex items-center gap-3">
       <!-- la ruta elegida SIEMPRE visible; tocarla sube al compositor (que
            puede haber quedado muy arriba tras scrollear la grid) -->
       <button
         type="button"
-        class="rg-press flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-sm px-1 text-left"
+        class="rg-press flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-ctl px-1 text-left"
         :aria-label="t('organize.bar.edit')"
         data-testid="compose-bar-dest"
         @click="emit('edit')"
       >
-        <RgIcon name="folder-open" :size="16" class="shrink-0 text-ink-faint" />
+        <AuIcon :icon="icons['folder-open']" class="shrink-0 text-ink-faint" />
         <span
           v-if="organize.destPath"
-          class="rg-metric truncate text-sm text-ink"
+          class="au-metric truncate text-sm text-ink"
           data-testid="compose-bar-path"
         >{{ organize.destPath }}/</span>
         <span v-else class="truncate text-sm text-ink-faint" data-testid="compose-bar-empty">
@@ -52,7 +52,8 @@ const disabled = computed(
         </span>
       </button>
 
-      <RgButton
+      <AuButton
+        variant="primary"
         class="shrink-0"
         :loading="organize.creating"
         :disabled="disabled"
@@ -60,7 +61,7 @@ const disabled = computed(
         @click="organize.createPlan()"
       >
         {{ t('organize.previewCta') }}
-      </RgButton>
+      </AuButton>
     </div>
   </footer>
 </template>

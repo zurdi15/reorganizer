@@ -11,12 +11,11 @@
 // sola: el nombre por el medio, el mensaje de estado con ellipsis.
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuButton, AuIcon, AuProgress } from 'audhumla'
 
-import RgButton from '@/lib/RgButton.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import RgProgress from '@/lib/RgProgress.vue'
 import type { UploadItem } from '@/stores/uploads'
 import { formatBytes, middleTruncate } from '@/utils/format'
+import { icons } from '@/lib/icons'
 
 const props = defineProps<{ item: UploadItem }>()
 const emit = defineEmits<{ retry: [id: number]; cancel: [id: number] }>()
@@ -53,7 +52,7 @@ const errorText = computed(() => {
   >
     <!-- miniatura 56px: imagen real solo si hay objectURL (kind image) -->
     <div
-      class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone"
+      class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-ctl border border-line bg-surface"
     >
       <img
         v-if="objectUrl"
@@ -64,22 +63,22 @@ const errorText = computed(() => {
         class="h-full w-full object-cover"
         data-testid="item-thumb"
       />
-      <RgIcon
+      <AuIcon
         v-else
-        :name="item.kind === 'video' ? 'video' : 'file'"
-        :size="24"
-        class="text-ink-faint"
+        :icon="icons[item.kind === 'video' ? 'video' : 'file']"
+        size="xl"
         data-testid="item-glyph"
+        class="text-ink-faint"
       />
     </div>
 
     <div class="min-w-0 flex-1">
       <!-- title con el nombre COMPLETO: el truncado es solo visual -->
-      <p class="rg-metric truncate text-sm text-ink" :title="item.name" data-testid="item-name">
+      <p class="au-metric truncate text-sm text-ink" :title="item.name" data-testid="item-name">
         {{ shownName }}
       </p>
       <div class="mt-0.5 flex items-center gap-2 text-xs text-ink-muted">
-        <span class="rg-metric shrink-0">{{ formatBytes(item.size) }}</span>
+        <span class="au-metric shrink-0">{{ formatBytes(item.size) }}</span>
         <span
           v-if="item.metrics && (item.status === 'done' || item.status === 'error')"
           class="truncate text-ink-faint"
@@ -98,10 +97,11 @@ const errorText = computed(() => {
           {{ item.localDuplicate ? t('upload.queue.localDuplicate') : t('upload.queue.skipped') }}
         </span>
       </div>
-      <RgProgress
+      <AuProgress
         v-if="item.status === 'uploading'"
         class="mt-1.5"
         :value="item.progress * 100"
+        :label="item.name"
       />
       <!-- una línea (el alto de la fila es fijo); el texto completo en title -->
       <p
@@ -116,52 +116,52 @@ const errorText = computed(() => {
 
     <!-- estado + acciones: ghost buttons ≥40px SIEMPRE visibles -->
     <div class="flex shrink-0 items-center gap-1.5">
-      <RgIcon
+      <AuIcon
         v-if="item.status === 'queued'"
-        name="clock"
-        class="text-ink-faint"
+        :icon="icons.clock"
         data-testid="status-queued"
+        class="text-ink-faint"
       />
-      <RgIcon
+      <AuIcon
         v-else-if="item.status === 'done'"
-        name="check"
-        class="text-ok"
+        :icon="icons.check"
         data-testid="status-done"
+        class="text-success"
       />
       <!-- el saltado también está resuelto: mismo check, pero apagado — no
            es una subida celebrable ni un fallo -->
-      <RgIcon
+      <AuIcon
         v-else-if="item.status === 'skipped'"
-        name="check"
-        class="text-ink-faint"
+        :icon="icons.check"
         data-testid="status-skipped"
+        class="text-ink-faint"
       />
-      <RgIcon
+      <AuIcon
         v-else-if="item.status === 'error'"
-        name="warning"
-        class="text-danger"
+        :icon="icons.warning"
         data-testid="status-error"
+        class="text-danger"
       />
-      <RgButton
+      <AuButton
+        variant="secondary"
         v-if="item.status === 'error' || item.status === 'canceled'"
-        variant="ghost"
         size="md"
         :aria-label="t('common.retry')"
         data-testid="retry-btn"
         @click="emit('retry', item.id)"
       >
-        <RgIcon name="refresh" :size="18" />
-      </RgButton>
-      <RgButton
+        <AuIcon :icon="icons.refresh" size="lg" />
+      </AuButton>
+      <AuButton
+        variant="secondary"
         v-if="item.status === 'queued' || item.status === 'uploading'"
-        variant="ghost"
         size="md"
         :aria-label="t('common.cancel')"
         data-testid="cancel-btn"
         @click="emit('cancel', item.id)"
       >
-        <RgIcon name="x" :size="18" />
-      </RgButton>
+        <AuIcon :icon="icons.x" size="lg" />
+      </AuButton>
     </div>
   </li>
 </template>

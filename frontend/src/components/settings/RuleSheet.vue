@@ -6,15 +6,11 @@
 // sheet y un probador de casos contra POST /rules/test.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuButton, AuDialog, AuField, AuInput, AuSegmented, toast } from 'audhumla'
 
 import { ApiError } from '@/api/client'
 import { testRules, type RuleRead, type RuleSavePayload, type RuleTestResult } from '@/api/rules'
-import RgButton from '@/lib/RgButton.vue'
-import RgField from '@/lib/RgField.vue'
-import RgSegmented from '@/lib/RgSegmented.vue'
-import RgSheet from '@/lib/RgSheet.vue'
 import { useSettingsStore } from '@/stores/settings'
-import { useToastStore } from '@/stores/toast'
 import { resolveApiErrorMessage, toastApiError } from '@/utils/apiErrors'
 import { KNOWN_PLACEHOLDERS, previewRuleTemplate } from '@/utils/ruleTemplate'
 
@@ -23,10 +19,9 @@ const emit = defineEmits<{ close: [] }>()
 
 const { t } = useI18n()
 const store = useSettingsStore()
-const toast = useToastStore()
 
 // ---- formulario ----
-// los segmented emiten string plano (contrato de RgSegmented): las refs son
+// los segmented emiten string plano (AuSegmented es genérico pero las opciones se declaran como string): las refs son
 // string y el estrechado a los literales del payload ocurre al construirlo
 const name = ref('')
 const mediaType = ref<string>('any')
@@ -129,7 +124,7 @@ async function save() {
   saving.value = true
   try {
     await store.saveRule(props.rule?.id ?? null, payload)
-    toast.push('ok', t(props.rule ? 'settings.rule.updated' : 'settings.rule.created'))
+    toast.success(t(props.rule ? 'settings.rule.updated' : 'settings.rule.created'))
     emit('close')
   } catch (error) {
     applyError(error)
@@ -143,7 +138,7 @@ async function confirmDelete() {
   deleting.value = true
   try {
     await store.removeRule(props.rule.id)
-    toast.push('ok', t('settings.rule.deleted'))
+    toast.success(t('settings.rule.deleted'))
     emit('close')
   } catch (error) {
     toastApiError(error)
@@ -174,57 +169,65 @@ async function runTest() {
 </script>
 
 <template>
-  <RgSheet
+  <AuDialog
     :open="open"
     :title="t(rule ? 'settings.rule.titleEdit' : 'settings.rule.titleNew')"
-    @close="emit('close')"
+    @update:open="(value) => value || emit('close')"
   >
     <div class="flex flex-col gap-4">
-      <RgField v-model="name" :label="t('settings.rule.name')" data-testid="rule-name" />
+      <AuField :label="t('settings.rule.name')" data-testid="rule-name">
+        <AuInput v-model="name" />
+      </AuField>
 
       <!-- condiciones AND -->
       <fieldset class="flex flex-col gap-3">
         <legend class="mb-1 text-sm text-ink-muted">{{ t('settings.rule.conditions') }}</legend>
-        <RgSegmented
+        <AuSegmented
           v-model="mediaType"
-          :options="mediaOptions"
+          :items="mediaOptions"
           :label="t('settings.rule.mediaType')"
           data-testid="rule-media-type"
+          class="w-full [&>button]:flex-1"
         />
-        <RgSegmented
+        <AuSegmented
           v-model="orientation"
-          :options="orientationOptions"
+          :items="orientationOptions"
           :label="t('settings.rule.orientation')"
           data-testid="rule-orientation"
+          class="w-full [&>button]:flex-1"
         />
-        <RgField
-          v-model="filenameRegex"
+        <AuField
           :label="t('settings.rule.filenameRegex')"
-          mono
           hint="^dji"
           :error="fieldErrors.filename_regex"
           data-testid="rule-regex"
-        />
-        <RgField v-model="cameraMake" :label="t('settings.rule.cameraMake')" hint="DJI" data-testid="rule-make" />
-        <RgField v-model="cameraModel" :label="t('settings.rule.cameraModel')" data-testid="rule-model" />
+        >
+          <AuInput v-model="filenameRegex" class="au-metric" />
+        </AuField>
+        <AuField :label="t('settings.rule.cameraMake')" hint="DJI" data-testid="rule-make">
+          <AuInput v-model="cameraMake" />
+        </AuField>
+        <AuField :label="t('settings.rule.cameraModel')" data-testid="rule-model">
+          <AuInput v-model="cameraModel" />
+        </AuField>
       </fieldset>
 
       <!-- destino + placeholders insertables + preview en vivo -->
       <div class="flex flex-col gap-2">
-        <RgField
-          v-model="destTemplate"
+        <AuField
           :label="t('settings.rule.dest')"
-          mono
           :error="fieldErrors.dest_template"
           data-testid="rule-dest"
-        />
+        >
+          <AuInput v-model="destTemplate" class="au-metric" />
+        </AuField>
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-xs text-ink-faint">{{ t('settings.rule.placeholders') }}:</span>
           <button
             v-for="placeholder in KNOWN_PLACEHOLDERS"
             :key="placeholder"
             type="button"
-            class="rg-metric rounded-sm border border-line bg-void min-h-10 px-2 text-xs text-ink-muted hover:border-line-strong hover:text-ink"
+            class="au-metric rounded-ctl border border-line bg-canvas min-h-10 px-2 text-xs text-ink-muted hover:border-line-strong hover:text-ink"
             @click="insertPlaceholder(placeholder)"
           >
             {{ placeholder }}
@@ -233,7 +236,7 @@ async function runTest() {
         <p v-if="preview" class="text-sm" data-testid="rule-preview">
           <template v-if="preview.ok">
             <span class="text-ink-faint">{{ t('settings.rule.preview') }}:</span>
-            <span class="rg-metric break-all text-amber"> {{ preview.dest }}</span>
+            <span class="au-metric break-all text-accent"> {{ preview.dest }}</span>
           </template>
           <span v-else class="text-danger">
             {{ t('settings.rule.previewUnknown', { name: preview.unknown }) }}
@@ -241,34 +244,38 @@ async function runTest() {
         </p>
       </div>
 
-      <RgButton block :loading="saving" data-testid="rule-save" @click="save">
+      <AuButton variant="primary" block :loading="saving" data-testid="rule-save" @click="save">
         {{ t('settings.rule.save') }}
-      </RgButton>
+      </AuButton>
 
       <!-- probador de casos: un archivo sintético contra las reglas REALES -->
-      <div class="flex flex-col gap-3 rounded-sm border border-line bg-void p-3">
+      <div class="flex flex-col gap-3 rounded-ctl border border-line bg-canvas p-3">
         <h3 class="font-display text-xs font-semibold uppercase tracking-wider text-ink-muted">
           {{ t('settings.rule.testTitle') }}
         </h3>
-        <RgField v-model="testFilename" :label="t('settings.rule.testFilename')" mono data-testid="rule-test-filename" />
-        <RgSegmented
+        <AuField :label="t('settings.rule.testFilename')" data-testid="rule-test-filename">
+          <AuInput v-model="testFilename" class="au-metric" />
+        </AuField>
+        <AuSegmented
           v-model="testMediaType"
-          :options="mediaOptions.slice(1)"
+          :items="mediaOptions.slice(1)"
           :label="t('settings.rule.mediaType')"
+          class="w-full [&>button]:flex-1"
         />
-        <RgSegmented
+        <AuSegmented
           v-model="testOrientation"
-          :options="orientationOptions"
+          :items="orientationOptions"
           :label="t('settings.rule.orientation')"
+          class="w-full [&>button]:flex-1"
         />
-        <RgButton variant="ghost" block :loading="testing" data-testid="rule-test-run" @click="runTest">
+        <AuButton variant="secondary" block :loading="testing" data-testid="rule-test-run" @click="runTest">
           {{ t('settings.rule.testRun') }}
-        </RgButton>
+        </AuButton>
         <p v-if="testResult" class="text-sm" data-testid="rule-test-result">
           <template v-if="testResult.matched_rule_id !== null">
-            <span class="text-ok">{{ testResult.matched_rule_name ?? `#${testResult.matched_rule_id}` }}</span>
+            <span class="text-success">{{ testResult.matched_rule_name ?? `#${testResult.matched_rule_id}` }}</span>
             <span class="text-ink-faint"> → </span>
-            <span class="rg-metric break-all text-ink">{{ testResult.dest }}</span>
+            <span class="au-metric break-all text-ink">{{ testResult.dest }}</span>
           </template>
           <span v-else class="text-ink-muted">{{ t('settings.rule.testNoMatch') }}</span>
         </p>
@@ -276,31 +283,38 @@ async function runTest() {
 
       <!-- borrado en dos pasos, solo al editar una regla existente -->
       <div v-if="rule" class="flex flex-col gap-2">
-        <RgButton
+        <AuButton
+          variant="secondary"
+          tone="danger"
           v-if="!confirmingDelete"
-          variant="danger"
           block
           data-testid="rule-delete"
           @click="confirmingDelete = true"
         >
           {{ t('settings.rule.delete') }}
-        </RgButton>
+        </AuButton>
         <template v-else>
           <p class="text-center text-sm text-danger">{{ t('settings.rule.deleteWarning') }}</p>
-          <RgButton
-            variant="danger"
+          <AuButton
+            variant="primary"
+            tone="danger"
             block
             :loading="deleting"
             data-testid="rule-delete-confirm"
             @click="confirmDelete"
           >
             {{ t('settings.rule.deleteConfirm') }}
-          </RgButton>
-          <RgButton variant="ghost" block data-testid="rule-delete-cancel" @click="confirmingDelete = false">
+          </AuButton>
+          <AuButton
+            variant="secondary"
+            block
+            data-testid="rule-delete-cancel"
+            @click="confirmingDelete = false"
+          >
             {{ t('common.cancel') }}
-          </RgButton>
+          </AuButton>
         </template>
       </div>
     </div>
-  </RgSheet>
+  </AuDialog>
 </template>

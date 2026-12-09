@@ -6,15 +6,12 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { AuButton, AuEmptyState, AuField, AuIcon, AuInput, AuSelect, AuSpinner } from 'audhumla'
 
 import JobCard from '@/components/history/JobCard.vue'
-import RgButton from '@/lib/RgButton.vue'
-import RgEmpty from '@/lib/RgEmpty.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import RgSpinner from '@/lib/RgSpinner.vue'
-import RgSelect from '@/lib/RgSelect.vue'
 import { useJobsStore } from '@/stores/jobs'
 import { toastApiError } from '@/utils/apiErrors'
+import { icons } from '@/lib/icons'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -67,53 +64,58 @@ function onEmptyAction() {
       </h1>
       <!-- no hay icono "refresh" dedicado en el set: history (flecha
            circular) comunica lo mismo aquí -->
-      <RgButton
-        variant="ghost"
+      <AuButton
+        variant="secondary"
         :loading="jobs.historyLoading"
         :aria-label="t('history.refresh')"
         data-testid="history-refresh"
         @click="load"
       >
-        <RgIcon name="refresh" :size="16" />
+        <AuIcon :icon="icons.refresh" />
         <span class="hidden sm:inline">{{ t('history.refresh') }}</span>
-      </RgButton>
+      </AuButton>
     </header>
     <div class="mb-4 grid gap-2 sm:grid-cols-[1fr_12rem]">
-      <input v-model="query" type="search" :placeholder="t('history.filters.search')"
-        class="rg-form-control rounded-sm border border-line bg-stone px-3 py-2.5 text-ink"
-        data-testid="history-search" />
-      <RgSelect v-model="statusFilter" :label="t('history.filters.status')" :options="statusOptions" />
+      <AuField :label="t('history.filters.search')" hide-label>
+        <AuInput v-model="query" type="search" :placeholder="t('history.filters.search')" data-testid="history-search" />
+      </AuField>
+      <AuField :label="t('history.filters.status')" hide-label>
+        <AuSelect v-model="statusFilter" :items="statusOptions" />
+      </AuField>
     </div>
 
     <RouterLink
       v-if="jobs.activeJob"
       :to="{ name: 'organize' }"
-      class="rg-press mb-4 flex min-h-10 items-center gap-2 rounded-sm border border-cobalt/40 bg-cobalt/10 px-3 py-2 text-sm text-cobalt"
+      class="rg-press mb-4 flex min-h-10 items-center gap-2 rounded-ctl border border-accent-2/40 bg-accent-2/10 px-3 py-2 text-sm text-accent-2"
       data-testid="history-active-banner"
     >
-      <RgIcon name="clock" :size="16" class="shrink-0" />
+      <AuIcon :icon="icons.clock" class="shrink-0" />
       <span>{{ t('history.activeBanner') }}</span>
-      <RgIcon name="arrow-right" :size="16" class="ml-auto shrink-0" />
+      <AuIcon :icon="icons['arrow-right']" class="ml-auto shrink-0" />
     </RouterLink>
 
     <div v-if="jobs.historyLoading && jobs.history.length === 0" class="flex justify-center py-10">
-      <RgSpinner size="lg" />
+      <AuSpinner :label="$t('common.loading')" class="text-accent size-9" />
     </div>
 
-    <RgEmpty
+    <AuEmptyState
       v-else-if="jobs.history.length === 0"
-      icon="history"
-      :message="loadFailed ? t('history.loadFailed') : t('history.empty')"
-      :action-label="loadFailed ? t('common.retry') : t('history.emptyCta')"
-      action-testid="history-empty-action"
-      @action="onEmptyAction"
-    />
+      :icon="icons.history"
+      :title="loadFailed ? t('history.loadFailed') : t('history.empty')"
+    >
+      <template #actions>
+        <AuButton variant="primary" data-testid="history-empty-action" @click="onEmptyAction">
+          {{ loadFailed ? t('common.retry') : t('history.emptyCta') }}
+        </AuButton>
+      </template>
+    </AuEmptyState>
 
     <ul v-else-if="filteredHistory.length > 0" class="space-y-3">
       <li v-for="job in filteredHistory" :key="job.id">
         <JobCard :job="job" />
       </li>
     </ul>
-    <RgEmpty v-else icon="history" :message="t('history.filters.none')" />
+    <AuEmptyState v-else :icon="icons.history" :title="t('history.filters.none')" />
   </section>
 </template>

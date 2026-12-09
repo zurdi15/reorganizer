@@ -8,14 +8,12 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { AuButton, AuEmptyState, AuIcon, AuSpinner } from 'audhumla'
 
-import RgButton from '@/lib/RgButton.vue'
-import RgEmpty from '@/lib/RgEmpty.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import RgSpinner from '@/lib/RgSpinner.vue'
 import { useInputStore } from '@/stores/input'
 import type { InputFile } from '@/types/api'
 import { toastApiError } from '@/utils/apiErrors'
+import { icons } from '@/lib/icons'
 
 import InputCard from './InputCard.vue'
 import InputFileSheet from './InputFileSheet.vue'
@@ -78,12 +76,18 @@ onBeforeUnmount(() => {
       <!-- el contador es el TOTAL real del folder (input.total), no los
            archivos cargados en esta página: con paginación files.length solo
            es la tanda visible, no el recuento verdadero -->
-      <span class="rg-metric text-sm text-ink-muted" data-testid="input-count">
+      <span class="au-metric text-sm text-ink-muted" data-testid="input-count">
         {{ t('organize.fileCount', input.total) }}
       </span>
-      <RgButton variant="ghost" size="md" data-testid="input-refresh" :loading="input.loading" @click="refresh">
+      <AuButton
+        variant="secondary"
+        size="md"
+        data-testid="input-refresh"
+        :loading="input.loading"
+        @click="refresh"
+      >
         {{ t('organize.refresh') }}
-      </RgButton>
+      </AuButton>
     </div>
 
     <!-- strip de aviso: n archivos no clasificables por extensión — al
@@ -91,26 +95,25 @@ onBeforeUnmount(() => {
          en silencio) -->
     <div
       v-if="input.summary && input.summary.unknown > 0"
-      class="flex items-center gap-2 rounded-sm border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
+      class="flex items-center gap-2 rounded-ctl border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger"
       data-testid="unknown-strip"
     >
-      <RgIcon name="warning" :size="16" class="shrink-0" />
+      <AuIcon :icon="icons.warning" class="shrink-0" />
       <span>{{ t('organize.unknownStrip', input.summary.unknown) }}</span>
     </div>
 
     <!-- primer load: spinner, no el estado vacío en falso -->
     <div v-if="input.loading && !input.loaded" class="flex justify-center py-10">
-      <RgSpinner size="lg" />
+      <AuSpinner :label="$t('common.loading')" class="text-accent size-9" />
     </div>
 
-    <RgEmpty
-      v-else-if="input.files.length === 0"
-      icon="folder-open"
-      :message="t('organize.empty')"
-      :action-label="t('organize.emptyAction')"
-      action-testid="input-empty-upload"
-      @action="goUpload"
-    />
+    <AuEmptyState v-else-if="input.files.length === 0" :icon="icons['folder-open']" :title="t('organize.empty')">
+      <template #actions>
+        <AuButton variant="primary" data-testid="input-empty-upload" @click="goUpload">
+          {{ t('organize.emptyAction') }}
+        </AuButton>
+      </template>
+    </AuEmptyState>
 
     <template v-else>
       <div class="grid grid-cols-3 gap-2 sm:grid-cols-5" data-testid="input-grid">
@@ -127,7 +130,7 @@ onBeforeUnmount(() => {
         class="flex items-center justify-center gap-2 py-4 text-sm text-ink-muted"
         data-testid="input-loading-more"
       >
-        <RgSpinner size="sm" />
+        <AuSpinner :label="$t('common.loading')" class="text-accent" />
         <span>{{ t('organize.loadingMore') }}</span>
       </div>
     </template>

@@ -5,12 +5,12 @@
 // ≥40px de sobra con 3 columnas en móvil) y abre la sheet de detalle.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuChip, AuIcon } from 'audhumla'
 
 import { inputThumbUrl } from '@/api/input'
-import RgBadge from '@/lib/RgBadge.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import type { IconName } from '@/lib/icons'
 import type { InputFile, MediaKind } from '@/types/api'
+import { icons, type IconName } from '@/lib/icons'
+import { BADGE_TONES } from '@/lib/tones'
 
 const props = defineProps<{ file: InputFile }>()
 const emit = defineEmits<{ open: [] }>()
@@ -47,7 +47,7 @@ const label = computed(() => `${props.file.name} · ${t(`organize.kinds.${props.
 <template>
   <button
     type="button"
-    class="rg-cv-card rg-press relative aspect-square w-full overflow-hidden rounded-sm border border-line bg-stone"
+    class="rg-cv-card rg-press relative aspect-square w-full overflow-hidden rounded-ctl border border-line bg-surface"
     :aria-label="label"
     data-testid="input-card"
     @click="emit('open')"
@@ -63,14 +63,14 @@ const label = computed(() => `${props.file.name} · ${t(`organize.kinds.${props.
       @error="thumbFailed = true"
     />
     <span v-else class="flex h-full w-full items-center justify-center text-ink-faint">
-      <RgIcon :name="KIND_ICONS[file.kind]" :size="28" />
+      <AuIcon :icon="icons[KIND_ICONS[file.kind]]" class="size-7" />
     </span>
     <!-- badge de kind: esquina inferior izquierda, solo icono (el nombre ya
          va en el aria-label; en celdas de ~110px el texto no cabe) -->
     <span class="absolute bottom-1 left-1">
-      <RgBadge :variant="file.kind" data-testid="input-card-badge">
-        <RgIcon :name="KIND_ICONS[file.kind]" :size="12" />
-      </RgBadge>
+      <AuChip size="sm" :tone="BADGE_TONES[file.kind]" data-testid="input-card-badge">
+        <AuIcon :icon="icons[KIND_ICONS[file.kind]]" size="xs" />
+      </AuChip>
     </span>
   </button>
 </template>

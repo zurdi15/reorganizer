@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import GeneralCard from '../GeneralCard.vue'
 import { createI18nInstance } from '@/i18n'
 import { useSettingsStore } from '@/stores/settings'
-import { useToastStore } from '@/stores/toast'
+import { toasts as toastList } from 'audhumla'
 import type { Settings } from '@/types/api'
 
 const SETTINGS: Settings = {
@@ -69,9 +69,9 @@ describe('GeneralCard', () => {
     // el estado sale SIEMPRE de la respuesta del server
     expect(store.settings?.upload_duplicate_strategy).toBe('rename')
 
-    expect(useToastStore().toasts).toHaveLength(0)
+    expect(toastList.value).toHaveLength(0)
     vi.advanceTimersByTime(600)
-    expect(useToastStore().toasts.at(-1)?.kind).toBe('ok')
+    expect(toastList.value.at(-1)?.tone).toBe('success')
     vi.useRealTimers()
   })
 
@@ -105,9 +105,9 @@ describe('GeneralCard', () => {
     await segments(wrapper, 'general-upload-duplicates')[1].trigger('click')
     await flushPromises()
 
-    expect(useToastStore().toasts.at(-1)).toMatchObject({
-      kind: 'error',
-      message: 'Estrategia de duplicados de subida no válida.',
+    expect(toastList.value.at(-1)).toMatchObject({
+      tone: 'danger',
+      title: 'Estrategia de duplicados de subida no válida.',
     })
   })
 })

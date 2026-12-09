@@ -7,16 +7,13 @@
 // discarded al crear el siguiente) / Organizar… (abre RunConfirmSheet).
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuButton, AuCard, AuIcon, AuProgress, AuSpinner } from 'audhumla'
 
-import RgButton from '@/lib/RgButton.vue'
-import RgCard from '@/lib/RgCard.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import RgProgress from '@/lib/RgProgress.vue'
-import RgSpinner from '@/lib/RgSpinner.vue'
 import { useJobsStore } from '@/stores/jobs'
 import { useOrganizeStore } from '@/stores/organize'
 import type { JobItem } from '@/types/api'
 import { groupPlanItems, isUnknownDest } from '@/utils/planGroups'
+import { icons } from '@/lib/icons'
 
 import PlanActionBar from './PlanActionBar.vue'
 import PlanGroup from './PlanGroup.vue'
@@ -69,29 +66,30 @@ const confirmOpen = ref(false)
 </script>
 
 <template>
-  <RgCard :title="t('organize.plan.title')">
+  <AuCard :title="t('organize.plan.title')">
     <!-- dry-run en marcha: progreso del planner (plan-progress WS) -->
     <div v-if="planning" class="flex flex-col gap-3" data-testid="plan-planning">
       <div class="flex items-center gap-2 text-sm text-ink-muted">
-        <RgSpinner size="sm" />
+        <AuSpinner :label="$t('common.loading')" class="text-accent" />
         <span>{{ t('organize.plan.planning') }}</span>
-        <span v-if="jobs.planProgress" class="rg-metric">
+        <span v-if="jobs.planProgress" class="au-metric">
           {{ t('organize.plan.planningProgress', { scanned: jobs.planProgress.scanned, total: jobs.planProgress.total }) }}
         </span>
       </div>
-      <RgProgress
+      <AuProgress
         :value="jobs.planProgress?.scanned ?? 0"
         :max="jobs.planProgress?.total || 100"
+        :label="t('organize.plan.planning')"
       />
-      <RgButton
-        variant="ghost"
+      <AuButton
+        variant="secondary"
         block
         :loading="organize.cancelling"
         data-testid="plan-cancel"
         @click="organize.cancel()"
       >
         {{ t('common.cancel') }}
-      </RgButton>
+      </AuButton>
     </div>
 
     <div v-else class="flex flex-col gap-3">
@@ -100,7 +98,7 @@ const confirmOpen = ref(false)
         class="flex items-center gap-2 text-sm text-ink-muted"
         data-testid="plan-items-loading"
       >
-        <RgSpinner size="sm" />
+        <AuSpinner :label="$t('common.loading')" class="text-accent" />
         <span>{{ t('organize.plan.itemsLoading') }}</span>
       </div>
 
@@ -108,7 +106,7 @@ const confirmOpen = ref(false)
         <!-- avisos fijados, SIEMPRE antes de los grupos -->
         <div
           v-if="unknownItems.length > 0"
-          class="rounded-sm border border-danger/40 bg-danger/10"
+          class="rounded-ctl border border-danger/40 bg-danger/10"
           data-testid="plan-warning-unknown"
         >
           <button
@@ -117,17 +115,16 @@ const confirmOpen = ref(false)
             :aria-expanded="unknownOpen ? 'true' : 'false'"
             @click="unknownOpen = !unknownOpen"
           >
-            <RgIcon name="warning" :size="16" class="shrink-0" />
+            <AuIcon :icon="icons.warning" class="shrink-0" />
             <span class="flex-1">{{ t('organize.plan.unknownWarning', unknownItems.length) }}</span>
-            <RgIcon
-              name="chevron-down"
-              :size="16"
-              class="shrink-0 transition-transform"
+            <AuIcon
+              :icon="icons['chevron-down']"
               :class="unknownOpen && 'rotate-180'"
+              class="shrink-0 transition-transform"
             />
           </button>
           <ul v-if="unknownOpen" class="border-t border-danger/40 px-3 py-2" data-testid="plan-warning-unknown-list">
-            <li v-for="item in unknownItems" :key="item.id" class="rg-metric break-all py-0.5 text-xs text-danger">
+            <li v-for="item in unknownItems" :key="item.id" class="au-metric break-all py-0.5 text-xs text-danger">
               {{ item.source_path }}
             </li>
           </ul>
@@ -135,28 +132,27 @@ const confirmOpen = ref(false)
 
         <div
           v-if="collisionItems.length > 0"
-          class="rounded-sm border border-amber/40 bg-amber/10"
+          class="rounded-ctl border border-accent/40 bg-accent/10"
           data-testid="plan-warning-collisions"
         >
           <button
             type="button"
-            class="flex min-h-10 w-full items-center gap-2 px-3 py-2 text-left text-sm text-amber"
+            class="flex min-h-10 w-full items-center gap-2 px-3 py-2 text-left text-sm text-accent"
             :aria-expanded="collisionsOpen ? 'true' : 'false'"
             @click="collisionsOpen = !collisionsOpen"
           >
-            <RgIcon name="warning" :size="16" class="shrink-0" />
+            <AuIcon :icon="icons.warning" class="shrink-0" />
             <span class="flex-1">
               {{ t('organize.plan.collisionWarning', { n: collisionItems.length, strategy: strategyLabel }, collisionItems.length) }}
             </span>
-            <RgIcon
-              name="chevron-down"
-              :size="16"
-              class="shrink-0 transition-transform"
+            <AuIcon
+              :icon="icons['chevron-down']"
               :class="collisionsOpen && 'rotate-180'"
+              class="shrink-0 transition-transform"
             />
           </button>
-          <ul v-if="collisionsOpen" class="border-t border-amber/40 px-3 py-2" data-testid="plan-warning-collisions-list">
-            <li v-for="item in collisionItems" :key="item.id" class="rg-metric break-all py-0.5 text-xs text-amber">
+          <ul v-if="collisionsOpen" class="border-t border-accent/40 px-3 py-2" data-testid="plan-warning-collisions-list">
+            <li v-for="item in collisionItems" :key="item.id" class="au-metric break-all py-0.5 text-xs text-accent">
               {{ item.source_path }}
             </li>
           </ul>
@@ -171,7 +167,7 @@ const confirmOpen = ref(false)
     </div>
 
     <RunConfirmSheet :open="confirmOpen" @close="confirmOpen = false" />
-  </RgCard>
+  </AuCard>
 
   <!-- volver / ejecutar: fuera de la tarjeta y pegados abajo, para que
        desplegar un aviso con cientos de archivos no los entierre -->

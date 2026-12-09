@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import InputFileSheet from '../InputFileSheet.vue'
 import { createI18nInstance } from '@/i18n'
+import { rendered } from '@/test/rendered'
 import { useInputStore } from '@/stores/input'
 import type { InputFile, InputProbe } from '@/types/api'
 
@@ -115,7 +116,7 @@ describe('InputFileSheet', () => {
 
     // primer tap: arma la confirmación, NO borra
     ;(q('[data-testid="sheet-delete"]') as HTMLElement).click()
-    await flushPromises()
+    await rendered()
     expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')).toBe(false)
 
     // segundo tap: DELETE + refresh + close
@@ -133,7 +134,7 @@ describe('InputFileSheet', () => {
     await mountSheet()
 
     ;(q('[data-testid="sheet-delete"]') as HTMLElement).click()
-    await flushPromises()
+    await rendered()
     ;(q('[data-testid="sheet-delete-cancel"]') as HTMLElement).click()
     await flushPromises()
 

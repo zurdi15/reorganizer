@@ -5,23 +5,17 @@
 // la borra) la sobrescribe — reenviar la máscara es un no-op (contrato PUT).
 // "Probar conexión" usa las credenciales del formulario como override; si va
 // bien, las persiste (GET /immich/libraries no acepta override: solo puede
-// listar con credenciales guardadas) y carga las librerías en el RgSelect.
+// listar con credenciales guardadas) y carga las librerías en el AuSelect.
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuButton, AuCard, AuField, AuInput, AuSelect, AuSwitch, toast } from 'audhumla'
 
 import type { ImmichLibrary } from '@/api/settings'
-import RgButton from '@/lib/RgButton.vue'
-import RgCard from '@/lib/RgCard.vue'
-import RgField from '@/lib/RgField.vue'
-import RgSelect from '@/lib/RgSelect.vue'
-import RgSwitch from '@/lib/RgSwitch.vue'
 import { useSettingsStore } from '@/stores/settings'
-import { useToastStore } from '@/stores/toast'
 import { toastApiError } from '@/utils/apiErrors'
 
 const { t } = useI18n()
 const store = useSettingsStore()
-const toast = useToastStore()
 
 const enabled = ref(false)
 const url = ref('')
@@ -74,7 +68,7 @@ async function testConnection() {
     await store.save({ immich_url: url.value.trim(), immich_api_key: apiKey.value })
     if (store.settings) syncFrom(store.settings)
     libraries.value = await store.immichLibraries()
-    toast.push('ok', t('settings.immich.connected', { version: result.version }))
+    toast.success(t('settings.immich.connected', { version: result.version }))
   } catch (error) {
     toastApiError(error)
   } finally {
@@ -93,7 +87,7 @@ async function saveAll() {
       immich_library_id: libraryId.value,
     })
     if (store.settings) syncFrom(store.settings)
-    toast.push('ok', t('settings.immich.saved'))
+    toast.success(t('settings.immich.saved'))
   } catch (error) {
     toastApiError(error)
   } finally {
@@ -103,49 +97,44 @@ async function saveAll() {
 </script>
 
 <template>
-  <RgCard :title="t('settings.immich.title')">
+  <AuCard :title="t('settings.immich.title')">
     <div class="flex flex-col gap-3">
-      <RgSwitch v-model="enabled" :label="t('settings.immich.enabled')" data-testid="immich-enabled" />
-      <RgField
-        v-model="url"
+      <AuSwitch v-model="enabled" class="py-2" data-testid="immich-enabled">
+        {{ t('settings.immich.enabled') }}
+      </AuSwitch>
+      <AuField
         :label="t('settings.immich.url')"
-        mono
         hint="https://immich.local"
-        autocomplete="off"
         data-testid="immich-url"
-      />
-      <RgField
-        v-model="apiKey"
-        :label="t('settings.immich.apiKey')"
-        type="password"
-        autocomplete="off"
-        data-testid="immich-api-key"
-      />
+      >
+        <AuInput v-model="url" class="au-metric" autocomplete="off" />
+      </AuField>
+      <AuField :label="t('settings.immich.apiKey')" data-testid="immich-api-key">
+        <AuInput v-model="apiKey" type="password" autocomplete="off" />
+      </AuField>
 
       <div class="flex items-center gap-3">
-        <RgButton
-          variant="cobalt"
-          :loading="testing"
-          data-testid="immich-test"
-          @click="testConnection"
-        >
+        <AuButton variant="primary" :loading="testing" data-testid="immich-test" @click="testConnection">
           {{ t('settings.immich.test') }}
-        </RgButton>
-        <span v-if="serverVersion" class="text-sm text-ok" data-testid="immich-version">
+        </AuButton>
+        <span v-if="serverVersion" class="text-sm text-success" data-testid="immich-version">
           {{ t('settings.immich.connected', { version: serverVersion }) }}
         </span>
       </div>
 
-      <RgSelect
-        v-model="libraryId"
-        :label="t('settings.immich.library')"
-        :options="libraryOptions()"
-        data-testid="immich-library"
-      />
+      <AuField :label="t('settings.immich.library')">
+        <!-- buscador solo con listas largas: con pocas librerías sería ruido -->
+        <AuSelect
+          v-model="libraryId"
+          :items="libraryOptions()"
+          :searchable="libraryOptions().length > 15"
+          data-testid="immich-library"
+        />
+      </AuField>
 
-      <RgButton block :loading="saving" data-testid="immich-save" @click="saveAll">
+      <AuButton variant="primary" block :loading="saving" data-testid="immich-save" @click="saveAll">
         {{ t('settings.immich.save') }}
-      </RgButton>
+      </AuButton>
     </div>
-  </RgCard>
+  </AuCard>
 </template>

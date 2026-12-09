@@ -9,14 +9,13 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { AuButton, AuChip, AuIcon } from 'audhumla'
 
 import JobItemsList from './JobItemsList.vue'
-import RgBadge from '@/lib/RgBadge.vue'
-import RgButton from '@/lib/RgButton.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import type { IconName } from '@/lib/icons'
 import type { JobRead, JobStatus } from '@/types/api'
 import { formatRelativeDate, middleTruncate } from '@/utils/format'
+import { icons, type IconName } from '@/lib/icons'
+import { BADGE_TONES } from '@/lib/tones'
 
 const props = defineProps<{ job: JobRead }>()
 
@@ -48,7 +47,7 @@ const STATUS_PILLS: Record<JobStatus, PillSpec> = {
     variant: 'neutral',
     key: 'completedWithErrors',
     icon: 'warning',
-    iconClass: 'text-amber',
+    iconClass: 'text-accent',
   },
   cancelled: { variant: 'neutral', key: 'cancelled' },
   interrupted: { variant: 'neutral', key: 'interrupted' },
@@ -98,7 +97,7 @@ function repeat() {
 </script>
 
 <template>
-  <article class="rg-slab overflow-hidden" data-testid="job-card">
+  <article class="overflow-hidden rounded-card border border-line bg-surface shadow-raised" data-testid="job-card">
     <button
       type="button"
       class="rg-press block w-full min-h-10 p-4 text-left"
@@ -107,27 +106,26 @@ function repeat() {
       @click="toggle"
     >
       <span class="flex items-center gap-2">
-        <RgBadge :variant="pill.variant" data-testid="job-status-pill">
-          <RgIcon v-if="pill.icon" :name="pill.icon" :size="12" :class="pill.iconClass" />
+        <AuChip size="sm" :tone="BADGE_TONES[pill.variant]" data-testid="job-status-pill">
+          <AuIcon v-if="pill.icon" :icon="icons[pill.icon]" size="xs" :class="pill.iconClass" />
           {{ t(`history.status.${pill.key}`) }}
-        </RgBadge>
-        <RgBadge variant="neutral" data-testid="job-mode">
+        </AuChip>
+        <AuChip size="sm" tone="neutral" data-testid="job-mode">
           {{ t(`history.mode.${job.transfer_mode}`) }}
-        </RgBadge>
+        </AuChip>
         <span class="ml-auto text-2xs text-ink-faint" :title="dateTitle" data-testid="job-date">
           {{ dateText }}
         </span>
-        <RgIcon
-          name="chevron-down"
-          :size="16"
-          class="shrink-0 text-ink-faint transition-transform"
+        <AuIcon
+          :icon="icons['chevron-down']"
           :class="expanded ? 'rotate-180' : ''"
+          class="shrink-0 text-ink-faint transition-transform"
         />
       </span>
 
       <!-- ruta en mono, truncada por el medio, completa en el title; SIEMPRE
            nodo de texto (anti-XSS) -->
-      <span class="rg-metric mt-2 block text-sm text-ink" :title="job.dest_path" data-testid="job-dest">
+      <span class="au-metric mt-2 block text-sm text-ink" :title="job.dest_path" data-testid="job-dest">
         {{ destShort }}
       </span>
 
@@ -136,19 +134,19 @@ function repeat() {
            ocultan. No hay contador de duplicados en JobRead: solo se ve en
            el detalle de items -->
       <span class="mt-2 flex flex-wrap items-center gap-1.5">
-        <RgBadge variant="ok" data-testid="job-counter-done">
+        <AuChip size="sm" tone="success" data-testid="job-counter-done">
           {{ t('history.counters.done', job.done) }}
-        </RgBadge>
-        <RgBadge v-if="job.errors > 0" variant="error" data-testid="job-counter-errors">
+        </AuChip>
+        <AuChip size="sm" v-if="job.errors > 0" tone="danger" data-testid="job-counter-errors">
           {{ t('history.counters.errors', job.errors) }}
-        </RgBadge>
-        <RgBadge v-if="job.skipped > 0" variant="neutral" data-testid="job-counter-skipped">
+        </AuChip>
+        <AuChip size="sm" v-if="job.skipped > 0" tone="neutral" data-testid="job-counter-skipped">
           {{ t('history.counters.skipped', job.skipped) }}
-        </RgBadge>
-        <RgBadge v-if="immich" :variant="immich.variant" data-testid="job-immich">
-          <RgIcon v-if="immich.icon" :name="immich.icon" :size="12" />
+        </AuChip>
+        <AuChip size="sm" v-if="immich" :tone="BADGE_TONES[immich.variant]" data-testid="job-immich">
+          <AuIcon v-if="immich.icon" :icon="icons[immich.icon]" size="xs" />
           {{ t(`history.immich.${job.immich_status}`) }}
-        </RgBadge>
+        </AuChip>
       </span>
     </button>
 
@@ -158,14 +156,14 @@ function repeat() {
         class="mb-3 flex items-center gap-2 text-sm text-danger"
         data-testid="job-fatal-error"
       >
-        <RgIcon name="warning" :size="16" class="shrink-0" />
+        <AuIcon :icon="icons.warning" class="shrink-0" />
         {{ slugText(fatalError) }}
       </p>
 
-      <RgButton variant="ghost" block data-testid="job-repeat-btn" @click="repeat">
+      <AuButton variant="secondary" block data-testid="job-repeat-btn" @click="repeat">
         {{ t('history.repeat') }}
-        <RgIcon name="arrow-right" :size="16" />
-      </RgButton>
+        <AuIcon :icon="icons['arrow-right']" />
+      </AuButton>
 
       <JobItemsList :job-id="job.id" class="mt-3" />
     </div>

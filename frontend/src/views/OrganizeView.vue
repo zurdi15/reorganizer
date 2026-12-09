@@ -7,6 +7,7 @@
 import { onMounted, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { AuCard, AuChip } from 'audhumla'
 
 import ComposeActionBar from '@/components/organize/ComposeActionBar.vue'
 import DestinationBuilder from '@/components/organize/DestinationBuilder.vue'
@@ -14,8 +15,6 @@ import InputGrid from '@/components/organize/InputGrid.vue'
 import JobProgressPanel from '@/components/organize/JobProgressPanel.vue'
 import PlanPreview from '@/components/organize/PlanPreview.vue'
 import SuggestionChips from '@/components/organize/SuggestionChips.vue'
-import RgBadge from '@/lib/RgBadge.vue'
-import RgCard from '@/lib/RgCard.vue'
 import { useInputStore } from '@/stores/input'
 import { useOrganizeStore } from '@/stores/organize'
 import { toastApiError } from '@/utils/apiErrors'
@@ -56,11 +55,11 @@ onMounted(() => {
       <!-- resumen por kind: el lenguaje foto↔ámbar / vídeo↔cobalto del
            sistema; unknown solo si existe (en danger, como el strip) -->
       <div v-if="input.summary" class="flex flex-wrap items-center gap-2" data-testid="input-summary">
-        <RgBadge variant="photo">{{ t('organize.summaryPhotos', input.summary.photo) }}</RgBadge>
-        <RgBadge variant="video">{{ t('organize.summaryVideos', input.summary.video) }}</RgBadge>
-        <RgBadge v-if="input.summary.unknown > 0" variant="unknown">
+        <AuChip size="sm" tone="accent">{{ t('organize.summaryPhotos', input.summary.photo) }}</AuChip>
+        <AuChip size="sm" tone="info">{{ t('organize.summaryVideos', input.summary.video) }}</AuChip>
+        <AuChip size="sm" v-if="input.summary.unknown > 0" tone="danger">
           {{ t('organize.summaryUnknown', input.summary.unknown) }}
-        </RgBadge>
+        </AuChip>
       </div>
     </div>
 
@@ -70,12 +69,12 @@ onMounted(() => {
          cosa colocada tras ella queda inalcanzable en la práctica. -->
     <template v-if="organize.stage === 'compose'">
       <div ref="destCard">
-        <RgCard :title="t('organize.builder.title')">
+        <AuCard :title="t('organize.builder.title')">
           <div class="flex flex-col gap-3">
             <DestinationBuilder />
             <SuggestionChips />
           </div>
-        </RgCard>
+        </AuCard>
       </div>
 
       <InputGrid />

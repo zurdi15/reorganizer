@@ -109,7 +109,7 @@ describe('RulesCard', () => {
       expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ enabled: false }) }),
     )
     // sin sheet: el toggle no debe abrir el editor
-    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.querySelector('dialog[open]')).toBeNull()
   })
 
   it('opens the sheet to create (empty) and to edit (prefilled)', async () => {
@@ -118,13 +118,13 @@ describe('RulesCard', () => {
 
     await wrapper.find('[data-testid="rule-add"]').trigger('click')
     await flushPromises()
-    let dialog = document.querySelector('[role="dialog"]') as HTMLElement
+    let dialog = document.querySelector('dialog[open]') as HTMLElement
     expect(dialog.textContent).toContain('Nueva regla')
 
     // abrir en modo edición desde el cuerpo de una fila (la sheet re-siembra)
     await wrapper.find('[data-testid="rule-edit-2"]').trigger('click')
     await flushPromises()
-    dialog = document.querySelector('[role="dialog"]') as HTMLElement
+    dialog = document.querySelector('dialog[open]') as HTMLElement
     expect(dialog.textContent).toContain('Editar regla')
     const regexInput = dialog.querySelector('[data-testid="rule-regex"] input') as HTMLInputElement
     expect(regexInput.value).toBe('^dji')

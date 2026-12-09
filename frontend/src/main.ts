@@ -1,30 +1,21 @@
-// Fuentes: solo los pesos que el sistema usa de verdad (display 600/700
-// para títulos/botones, mono 400/600 para rutas y contadores; Inter
-// variable cubre el body entero)
-import '@fontsource/space-grotesk/latin-600.css'
-import '@fontsource/space-grotesk/latin-700.css'
-import '@fontsource-variable/inter'
-import '@fontsource/jetbrains-mono/latin-400.css'
-import '@fontsource/jetbrains-mono/latin-600.css'
-import './styles/base.css'
-import './styles/animations.css'
+import './styles/main.css'
 
+import { useColorScheme } from 'audhumla'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 
 import App from './App.vue'
 import { i18n } from './i18n'
 import { router } from './router'
-import { initTheme } from './utils/theme'
+import { THEME_KEY } from './utils/uiPrefs'
 import { registerSW } from 'virtual:pwa-register'
 
 registerSW({ immediate: true })
 
-// el script inline de index.html ya aplicó la clase/meta correctas antes del
-// primer paint (evita el flash) — esto reafirma el estado y, sobre todo,
-// engancha el listener de prefers-color-scheme para el modo 'system' (el
-// script inline es un IIFE de un solo disparo, no puede dejar nada vivo)
-initTheme()
+// el script inline de index.html ya puso data-scheme antes del primer paint
+// (sin flash); esto aplica lo persistido, sincroniza el meta theme-color y
+// sigue al SO en modo «sistema» mientras dura la sesión
+useColorScheme({ storageKey: THEME_KEY })
 
 const app = createApp(App)
 app.use(createPinia())

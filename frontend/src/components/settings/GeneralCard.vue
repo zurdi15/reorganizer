@@ -5,17 +5,14 @@
 // confirmación va con debounce: dos taps seguidos → un solo aviso.
 import { computed, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuCard, AuSegmented, toast } from 'audhumla'
 
-import RgCard from '@/lib/RgCard.vue'
-import RgSegmented from '@/lib/RgSegmented.vue'
 import { useSettingsStore } from '@/stores/settings'
-import { useToastStore } from '@/stores/toast'
 import type { DuplicateStrategy, TransferMode, UploadDuplicateStrategy } from '@/types/api'
 import { toastApiError } from '@/utils/apiErrors'
 
 const { t } = useI18n()
 const store = useSettingsStore()
-const toast = useToastStore()
 
 // al subir no existe «sobrescribir»: pisar un archivo aún sin organizar sería
 // perder datos en silencio (el backend tampoco lo acepta)
@@ -42,7 +39,7 @@ onBeforeUnmount(() => {
 // cuando el usuario deja de tocar (600 ms)
 function scheduleSavedToast() {
   if (toastTimer) clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => toast.push('ok', t('settings.saved')), 600)
+  toastTimer = setTimeout(() => toast.success(t('settings.saved')), 600)
 }
 
 async function persist(partial: Parameters<typeof store.save>[0]) {
@@ -76,36 +73,39 @@ const transferMode = computed({
 </script>
 
 <template>
-  <RgCard :title="t('settings.general.title')">
+  <AuCard :title="t('settings.general.title')">
     <div class="flex flex-col gap-4">
       <div class="flex flex-col gap-1.5">
         <span class="text-sm text-ink-muted">{{ t('settings.general.uploadDuplicates') }}</span>
-        <RgSegmented
+        <AuSegmented
           v-model="uploadDuplicateStrategy"
-          :options="uploadDuplicateOptions"
+          :items="uploadDuplicateOptions"
           :label="t('settings.general.uploadDuplicates')"
           data-testid="general-upload-duplicates"
+          class="w-full [&>button]:flex-1"
         />
         <span class="text-xs text-ink-faint">{{ t('settings.general.uploadDuplicatesHint') }}</span>
       </div>
       <div class="flex flex-col gap-1.5">
         <span class="text-sm text-ink-muted">{{ t('settings.general.duplicates') }}</span>
-        <RgSegmented
+        <AuSegmented
           v-model="duplicateStrategy"
-          :options="duplicateOptions"
+          :items="duplicateOptions"
           :label="t('settings.general.duplicates')"
           data-testid="general-duplicates"
+          class="w-full [&>button]:flex-1"
         />
       </div>
       <div class="flex flex-col gap-1.5">
         <span class="text-sm text-ink-muted">{{ t('settings.general.transfer') }}</span>
-        <RgSegmented
+        <AuSegmented
           v-model="transferMode"
-          :options="transferOptions"
+          :items="transferOptions"
           :label="t('settings.general.transfer')"
           data-testid="general-transfer"
+          class="w-full [&>button]:flex-1"
         />
       </div>
     </div>
-  </RgCard>
+  </AuCard>
 </template>

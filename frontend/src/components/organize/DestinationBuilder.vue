@@ -7,10 +7,11 @@
 // carga/filtrado/creación vive en OutputTreeBrowser.vue; aquí solo se orquesta
 // la ruta confirmada (store organize) y se muestra dónde estás en el árbol.
 import { useI18n } from 'vue-i18n'
+import { AuIcon } from 'audhumla'
 
 import OutputTreeBrowser from './OutputTreeBrowser.vue'
-import RgIcon from '@/lib/RgIcon.vue'
 import { useOrganizeStore } from '@/stores/organize'
+import { icons } from '@/lib/icons'
 
 const { t } = useI18n()
 const organize = useOrganizeStore()
@@ -24,31 +25,31 @@ const organize = useOrganizeStore()
     <div class="flex flex-wrap items-center gap-1.5" data-testid="dest-chips">
       <button
         type="button"
-        class="rg-press inline-flex min-h-10 items-center rounded-sm border border-line bg-void px-2.5 text-ink-faint hover:border-line-strong hover:text-ink"
+        class="rg-press inline-flex min-h-10 items-center rounded-ctl border border-line bg-canvas px-2.5 text-ink-faint hover:border-line-strong hover:text-ink"
         :aria-label="t('organize.tree.root')"
         :title="t('organize.tree.root')"
         data-testid="dest-root"
         @click="organize.setFromPath('')"
       >
-        <RgIcon name="folder-open" :size="16" />
+        <AuIcon :icon="icons['folder-open']" />
       </button>
       <template v-for="(segment, i) in organize.destSegments" :key="`${i}-${segment}`">
         <span class="text-ink-faint" aria-hidden="true">/</span>
         <button
           type="button"
-          class="rg-press rg-metric inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-line bg-void px-2.5 text-sm text-ink hover:border-danger hover:text-danger"
+          class="rg-press au-metric inline-flex min-h-10 items-center gap-1.5 rounded-ctl border border-line bg-canvas px-2.5 text-sm text-ink hover:border-danger hover:text-danger"
           :aria-label="t('organize.builder.removeSegment', { segment })"
           data-testid="dest-chip"
           @click="organize.removeSegment(i)"
         >
           <span>{{ segment }}</span>
-          <RgIcon name="x" :size="12" />
+          <AuIcon :icon="icons.x" size="xs" />
         </button>
       </template>
       <button
         v-if="organize.destSegments.length > 0"
         type="button"
-        class="rg-press rg-metric inline-flex min-h-10 items-center rounded-sm border border-line bg-void px-2.5 text-sm text-ink-muted hover:border-line-strong hover:text-ink"
+        class="rg-press au-metric inline-flex min-h-10 items-center rounded-ctl border border-line bg-canvas px-2.5 text-sm text-ink-muted hover:border-line-strong hover:text-ink"
         :aria-label="t('organize.builder.up')"
         data-testid="dest-up"
         @click="organize.removeLastSegment()"
@@ -62,7 +63,7 @@ const organize = useOrganizeStore()
 
     <!-- preview de la ruta compuesta, RELATIVA a output (sin el prefijo
          informativo) -->
-    <p class="rg-metric break-all text-sm text-ink-muted" data-testid="dest-preview">
+    <p class="au-metric break-all text-sm text-ink-muted" data-testid="dest-preview">
       → {{ organize.destPath ? `${organize.destPath}/` : '' }}…
     </p>
   </div>

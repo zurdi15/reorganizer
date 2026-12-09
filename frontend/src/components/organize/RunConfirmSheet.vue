@@ -6,11 +6,8 @@
 // descarta el plan obsoleto solo). El commit ejecuta y cierra.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuButton, AuDialog, AuSegmented, AuSpinner } from 'audhumla'
 
-import RgButton from '@/lib/RgButton.vue'
-import RgSegmented from '@/lib/RgSegmented.vue'
-import RgSheet from '@/lib/RgSheet.vue'
-import RgSpinner from '@/lib/RgSpinner.vue'
 import { useOrganizeStore } from '@/stores/organize'
 import type { DuplicateStrategy, TransferMode } from '@/types/api'
 
@@ -66,29 +63,35 @@ async function commit() {
 </script>
 
 <template>
-  <RgSheet :open="open" :title="t('organize.confirm.title')" @close="emit('close')">
+  <AuDialog
+    :open="open"
+    :title="t('organize.confirm.title')"
+    @update:open="(value) => value || emit('close')"
+  >
     <div class="flex flex-col gap-4">
-      <p class="rg-metric break-all text-sm text-ink" data-testid="confirm-summary">
+      <p class="au-metric break-all text-sm text-ink" data-testid="confirm-summary">
         {{ t('organize.confirm.summary', { n: count, path: job?.dest_path ?? organize.destPath }, count) }}
       </p>
 
       <div class="flex flex-col gap-1.5">
         <span class="text-sm text-ink-muted">{{ t('organize.confirm.mode') }}</span>
-        <RgSegmented
+        <AuSegmented
           v-model="mode"
-          :options="modeOptions"
+          :items="modeOptions"
           :label="t('organize.confirm.mode')"
           data-testid="confirm-mode"
+          class="w-full [&>button]:flex-1"
         />
       </div>
 
       <div class="flex flex-col gap-1.5">
         <span class="text-sm text-ink-muted">{{ t('organize.confirm.strategy') }}</span>
-        <RgSegmented
+        <AuSegmented
           v-model="strategy"
-          :options="strategyOptions"
+          :items="strategyOptions"
           :label="t('organize.confirm.strategy')"
           data-testid="confirm-strategy"
+          class="w-full [&>button]:flex-1"
         />
       </div>
 
@@ -97,11 +100,12 @@ async function commit() {
         class="flex items-center gap-2 text-sm text-ink-muted"
         data-testid="confirm-replanning"
       >
-        <RgSpinner size="sm" />
+        <AuSpinner :label="$t('common.loading')" class="text-accent" />
         <span>{{ t('organize.confirm.replanning') }}</span>
       </div>
 
-      <RgButton
+      <AuButton
+        variant="primary"
         size="lg"
         block
         :loading="organize.executing"
@@ -110,7 +114,7 @@ async function commit() {
         @click="commit"
       >
         {{ commitLabel }}
-      </RgButton>
+      </AuButton>
     </div>
-  </RgSheet>
+  </AuDialog>
 </template>

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { ApiError, OfflineError } from '@/api/client'
 import { UploadSkippedError } from '@/api/uploads'
 import { drainHooks, useUploadsStore, UPLOAD_CONCURRENCY } from '@/stores/uploads'
-import { useToastStore } from '@/stores/toast'
+import { toasts as toastList } from 'audhumla'
 
 // mock de api/uploads: cada llamada deja un "deferred" controlable desde el
 // test (resolver/rechazar/abortar a mano) — así se ejercita concurrencia,
@@ -161,9 +161,9 @@ describe('stores/uploads', () => {
     expect(store.active).toBe(false)
     expect(store.done).toBe(2)
     expect(refreshSpy).toHaveBeenCalledTimes(1)
-    const toasts = useToastStore().toasts
+    const toasts = toastList.value
     expect(toasts).toHaveLength(1)
-    expect(toasts[0].kind).toBe('ok')
+    expect(toasts[0].tone).toBe('success')
   })
 
   it('resets batch counters when a new batch starts after a drain', async () => {
@@ -193,7 +193,7 @@ describe('stores/uploads', () => {
     expect(store.active).toBe(false)
     // nada subió: ni refresh ni toast
     expect(refreshSpy).not.toHaveBeenCalled()
-    expect(useToastStore().toasts).toHaveLength(0)
+    expect(toastList.value).toHaveLength(0)
 
     store.retry(item.id)
     expect(item.status).toBe('uploading')
@@ -247,7 +247,7 @@ describe('stores/uploads', () => {
     expect(store.active).toBe(false)
     // un lote 100% cancelado no celebra nada ni refresca el input
     expect(refreshSpy).not.toHaveBeenCalled()
-    expect(useToastStore().toasts).toHaveLength(0)
+    expect(toastList.value).toHaveLength(0)
   })
 
   it('cancelPending() drops every queued item but leaves in-flight uploads alone', () => {
@@ -309,9 +309,9 @@ describe('stores/uploads', () => {
     expect(callsFor(store.items[0].file)).toHaveLength(1)
 
     // un toast por cada cosa: el éxito y el aviso de los ya presentes
-    const toasts = useToastStore().toasts
-    expect(toasts.map((t) => t.kind)).toEqual(['ok', 'info'])
-    expect(toasts[1].message).toContain('ya estaba en la bandeja')
+    const toasts = toastList.value
+    expect(toasts.map((t) => t.tone)).toEqual(['success', 'info'])
+    expect(toasts[1].title).toContain('ya estaba en la bandeja')
   })
 
   it('marks the item as skipped when complete reports the file already existed', async () => {
@@ -326,7 +326,7 @@ describe('stores/uploads', () => {
     expect(store.skipped).toBe(1)
     // nada aterrizó en el input: ni refresh ni toast de éxito
     expect(refreshSpy).not.toHaveBeenCalled()
-    expect(useToastStore().toasts.map((t) => t.kind)).toEqual(['info'])
+    expect(toastList.value.map((t) => t.tone)).toEqual(['info'])
   })
 
   it('clearFinished() also sweeps skipped items', async () => {

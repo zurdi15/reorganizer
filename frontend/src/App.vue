@@ -1,12 +1,17 @@
 <script setup lang="ts">
+import { AuToaster, provideAudhumlaLocale } from 'audhumla'
 import { computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import { useWakeLock } from '@/composables/useWakeLock'
 import { useWebSocket } from '@/composables/useWebSocket'
-import RgToast from '@/lib/RgToast.vue'
 import { useUploadsStore } from '@/stores/uploads'
 
 const { connect } = useWebSocket()
+
+// los textos propios de Audhumla (cerrar, cancelar, buscar…) en el idioma vivo
+const { locale } = useI18n()
+provideAudhumlaLocale(() => (locale.value === 'en' ? 'en' : 'es'))
 
 // wake lock GLOBAL: la pantalla no se apaga mientras haya una subida en curso,
 // estés en la vista que estés (las subidas siguen en background al navegar).
@@ -30,5 +35,5 @@ onMounted(() => {
 
 <template>
   <RouterView />
-  <RgToast />
+  <AuToaster />
 </template>

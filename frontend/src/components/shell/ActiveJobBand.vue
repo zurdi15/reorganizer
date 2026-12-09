@@ -39,7 +39,7 @@ function goOrganize() {
   <button
     v-if="visible"
     type="button"
-    class="rg-chrome-bg block w-full border-b border-line px-4 py-1.5 text-center text-xs text-amber"
+    class="bg-canvas block w-full border-b border-line px-4 py-1.5 text-center text-xs text-accent"
     data-testid="active-job-band"
     @click="goOrganize"
   >

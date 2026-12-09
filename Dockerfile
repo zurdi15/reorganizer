@@ -3,8 +3,6 @@
 # así el build multi-arch no emula npm/vite bajo QEMU para arm64
 FROM --platform=$BUILDPLATFORM node:22-alpine AS webbuild
 WORKDIR /web
-# guard:tokens corre bash; alpine solo trae ash por defecto
-RUN apk add --no-cache bash
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./

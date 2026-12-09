@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import ImmichCard from '../ImmichCard.vue'
 import { createI18nInstance } from '@/i18n'
 import { useSettingsStore } from '@/stores/settings'
-import { useToastStore } from '@/stores/toast'
+import { toasts as toastList } from 'audhumla'
 import type { Settings } from '@/types/api'
 
 const SETTINGS: Settings = {
@@ -103,8 +103,8 @@ describe('ImmichCard', () => {
     // y el campo de la key ya muestra la máscara del server, no el secreto
     expect(inputOf(wrapper, 'immich-api-key').value).toBe('****cret')
 
-    // el RgSelect ofrece las librerías reales
-    await wrapper.find('[data-testid="immich-library"] button').trigger('click')
+    // el AuSelect ofrece las librerías reales
+    await wrapper.find('button[data-testid="immich-library"]').trigger('click')
     await flushPromises()
     const options = [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent?.trim())
     expect(options).toContain('Fotos familia')
@@ -127,7 +127,7 @@ describe('ImmichCard', () => {
     await flushPromises()
 
     // elegir "Backup" en el listbox teleportado
-    await wrapper.find('[data-testid="immich-library"] button').trigger('click')
+    await wrapper.find('button[data-testid="immich-library"]').trigger('click')
     await flushPromises()
     const backup = [...document.querySelectorAll('[role="option"]')].find(
       (o) => o.textContent?.includes('Backup'),
@@ -154,7 +154,6 @@ describe('ImmichCard', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     const { wrapper } = mountCard()
-    const toast = useToastStore()
 
     await setInput(wrapper, 'immich-url', 'http://immich.local')
     await setInput(wrapper, 'immich-api-key', 'topsecret')
@@ -162,9 +161,9 @@ describe('ImmichCard', () => {
     await flushPromises()
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(toast.toasts.at(-1)).toMatchObject({
-      kind: 'error',
-      message: 'No se pudo contactar con Immich. Revisa la URL.',
+    expect(toastList.value.at(-1)).toMatchObject({
+      tone: 'danger',
+      title: 'No se pudo contactar con Immich. Revisa la URL.',
     })
     expect(wrapper.find('[data-testid="immich-version"]').exists()).toBe(false)
   })

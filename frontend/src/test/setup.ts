@@ -16,6 +16,7 @@
 // otros tests.
 import { afterEach, beforeEach } from 'vitest'
 import { enableAutoUnmount } from '@vue/test-utils'
+import { dismissToast, toasts } from 'audhumla'
 
 enableAutoUnmount(afterEach)
 
@@ -53,4 +54,10 @@ if (!storageWorks()) {
 
 beforeEach(() => {
   localStorage.clear()
+})
+
+// los toasts de Audhumla viven en un store de módulo, compartido entre tests
+// del mismo fichero: cada test empieza sin ninguno
+afterEach(() => {
+  for (const item of toasts.value) dismissToast(item.id)
 })

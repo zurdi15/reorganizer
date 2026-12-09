@@ -2,7 +2,7 @@
 // Navegador del árbol de salida: la pieza que hace VISIBLE la estructura real
 // mientras compones el destino. Muestra SIEMPRE (no tras el foco) la lista de
 // subcarpetas del nivel confirmado (organize.destPath, vía GET /output/dirs),
-// tappable para DESCENDER, con estado de carga (RgSpinner) y de vacío. Debajo,
+// tappable para DESCENDER, con estado de carga (AuSpinner) y de vacío. Debajo,
 // un campo "nueva carpeta" que filtra la lista en vivo (folded, en cliente) y
 // —en Enter o cuando nada coincide— confirma un segmento nuevo: crear carpeta
 // ES el caso de uso, el árbol nunca fuerza estructura existente. La validación
@@ -10,15 +10,13 @@
 // nombres se renderizan SIEMPRE como nodos de texto (anti-XSS, nunca v-html).
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuField, AuIcon, AuInput, AuSpinner, normalizeForSearch } from 'audhumla'
 
 import { fetchOutputDirs } from '@/api/output'
-import RgField from '@/lib/RgField.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import RgSpinner from '@/lib/RgSpinner.vue'
 import { useOrganizeStore } from '@/stores/organize'
 import type { OutputDir } from '@/types/api'
 import { isValidSegment, normalizeSegment } from '@/utils/path'
-import { foldSearchText } from '@/utils/searchFold'
+import { icons } from '@/lib/icons'
 
 const { t } = useI18n()
 const organize = useOrganizeStore()
@@ -76,9 +74,9 @@ const invalid = ref(false)
 // teclear filtra la lista visible (folded a ambos lados: "cro" encuentra
 // "Croàcia")
 const matches = computed(() => {
-  const q = foldSearchText(query.value.trim())
+  const q = normalizeForSearch(query.value.trim())
   if (!q) return dirs.value
-  return dirs.value.filter((dir) => foldSearchText(dir.name).includes(q))
+  return dirs.value.filter((dir) => normalizeForSearch(dir.name).includes(q))
 })
 
 // lo tecleado, normalizado: lo que se confirmaría como segmento
@@ -87,9 +85,9 @@ const pendingName = computed(() => normalizeSegment(query.value))
 // ¿el nombre tecleado NO existe ya en este nivel? → se pinta como "se creará"
 // (crear es de primera clase; distinguible del descender a algo existente)
 const isNewName = computed(() => {
-  const q = foldSearchText(pendingName.value)
+  const q = normalizeForSearch(pendingName.value)
   if (!q) return false
-  return !dirs.value.some((dir) => foldSearchText(dir.name) === q)
+  return !dirs.value.some((dir) => normalizeForSearch(dir.name) === q)
 })
 
 // ---- commit de segmentos (mismo contrato que el builder previo) ----
@@ -150,14 +148,14 @@ function descend(name: string) {
   <div class="flex flex-col gap-2" :data-dest-path="organize.destPath">
     <!-- lista SIEMPRE visible de subcarpetas del nivel actual (no tras el
          foco): el árbol de salida se ve y se navega tocando -->
-    <div class="rg-slab overflow-hidden" data-testid="dest-tree">
+    <div class="overflow-hidden rounded-card border border-line bg-surface shadow-raised" data-testid="dest-tree">
       <!-- carga -->
       <div
         v-if="loading"
         class="flex items-center justify-center gap-2 py-8 text-sm text-ink-muted"
         data-testid="dest-loading"
       >
-        <RgSpinner size="sm" />
+        <AuSpinner :label="$t('common.loading')" class="text-accent" />
         <span>{{ t('organize.tree.loading') }}</span>
       </div>
 
@@ -167,7 +165,7 @@ function descend(name: string) {
         class="flex items-center justify-center gap-2 py-8 text-center text-sm text-ink-faint"
         data-testid="dest-empty"
       >
-        <RgIcon name="folder-open" :size="18" />
+        <AuIcon :icon="icons['folder-open']" size="lg" />
         <span>{{ t('organize.tree.empty') }}</span>
       </p>
 
@@ -181,25 +179,24 @@ function descend(name: string) {
       </p>
 
       <!-- carpetas del nivel: cada fila DESCIENDE al tocarla -->
-      <Transition v-else name="rg-fade">
+      <Transition v-else enter-active-class="animate-fade-in">
         <ul class="max-h-64 divide-y divide-line overflow-y-auto">
           <li v-for="dir in matches" :key="dir.name">
             <button
               type="button"
-              class="rg-press flex min-h-10 w-full items-center gap-2.5 px-3 py-2.5 text-left hover:bg-amber/10"
+              class="rg-press flex min-h-10 w-full items-center gap-2.5 px-3 py-2.5 text-left hover:bg-accent/10"
               :aria-label="t('organize.tree.open', { name: dir.name })"
               data-testid="dest-folder"
               @click="descend(dir.name)"
             >
-              <RgIcon name="folder" :size="18" class="shrink-0 text-ink-muted" />
-              <span class="rg-metric flex-1 truncate text-sm text-ink">{{ dir.name }}</span>
+              <AuIcon :icon="icons.folder" size="lg" class="shrink-0 text-ink-muted" />
+              <span class="au-metric flex-1 truncate text-sm text-ink">{{ dir.name }}</span>
               <!-- has_children: hay más árbol debajo → afordancia de "entra" -->
-              <RgIcon
+              <AuIcon
                 v-if="dir.has_children"
-                name="arrow-right"
-                :size="16"
-                class="shrink-0 text-ink-faint"
+                :icon="icons['arrow-right']"
                 data-testid="dest-folder-more"
+                class="shrink-0 text-ink-faint"
               />
             </button>
           </li>
@@ -210,29 +207,32 @@ function descend(name: string) {
     <!-- campo "nueva carpeta": filtra la lista de arriba y confirma un segmento
          nuevo (Enter o tap en la fila "se creará"). Nunca fuerza estructura. -->
     <div>
-      <RgField
+      <AuField
         :label="t('organize.tree.newFolder')"
-        :model-value="query"
-        mono
         :error="invalid ? t('organize.builder.invalidSegment') : undefined"
         :hint="isNewName ? undefined : t('organize.tree.newFolderHint')"
         data-testid="dest-input"
-        @update:model-value="onQueryInput"
-        @keydown.enter.prevent="commitQuery"
-        @keydown.backspace="onBackspace"
-      />
+      >
+        <AuInput
+          :model-value="query"
+          class="au-metric"
+          @update:model-value="(value) => onQueryInput(String(value ?? ''))"
+          @keydown.enter.prevent="commitQuery"
+          @keydown.backspace="onBackspace"
+        />
+      </AuField>
       <!-- lo tecleado no existe aún: fila "crear" en ámbar, visiblemente
            distinta de descender a algo existente -->
       <button
         v-if="isNewName"
         type="button"
-        class="rg-press mt-1 flex min-h-10 w-full items-center gap-2.5 rounded-sm border border-amber bg-amber/10 px-3 py-2.5 text-left"
+        class="rg-press mt-1 flex min-h-10 w-full items-center gap-2.5 rounded-ctl border border-accent bg-accent/10 px-3 py-2.5 text-left"
         data-testid="dest-create"
         @click="commitQuery"
       >
-        <RgIcon name="folder" :size="18" class="shrink-0 text-amber" />
-        <span class="rg-metric flex-1 truncate text-sm text-ink">{{ pendingName }}</span>
-        <span class="rg-metric shrink-0 text-2xs uppercase tracking-wider text-amber">
+        <AuIcon :icon="icons.folder" size="lg" class="shrink-0 text-accent" />
+        <span class="au-metric flex-1 truncate text-sm text-ink">{{ pendingName }}</span>
+        <span class="au-metric shrink-0 text-2xs uppercase tracking-wider text-accent">
           {{ t('organize.tree.willCreate') }}
         </span>
       </button>

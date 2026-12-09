@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useJobsStore } from '../jobs'
 import { useOrganizeStore } from '../organize'
-import { useToastStore } from '../toast'
+import { toasts as toastList } from 'audhumla'
 import type { JobRead } from '@/types/api'
 
 function makeJob(over: Partial<JobRead> = {}): JobRead {
@@ -282,13 +282,12 @@ describe('stores/organize', () => {
 
     const organize = useOrganizeStore()
     const jobs = useJobsStore()
-    const toast = useToastStore()
     organize.setFromPath('2024/08/croacia')
     await organize.createPlan()
     await nextTick()
 
-    expect(toast.toasts).toHaveLength(1)
-    expect(toast.toasts[0].kind).toBe('error')
+    expect(toastList.value).toHaveLength(1)
+    expect(toastList.value[0].tone).toBe('danger')
     // el job vivo recuperado por REST queda aplicado y adoptado
     expect(jobs.activeJob?.id).toBe(9)
     expect(organize.currentJobId).toBe(9)

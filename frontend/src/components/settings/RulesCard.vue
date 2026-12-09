@@ -5,14 +5,12 @@
 // PATCH optimista (rollback en el store); tap en el cuerpo → RuleSheet.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuButton, AuCard, AuIcon, AuSwitch } from 'audhumla'
 
 import type { RuleRead } from '@/api/rules'
-import RgButton from '@/lib/RgButton.vue'
-import RgCard from '@/lib/RgCard.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import RgSwitch from '@/lib/RgSwitch.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { toastApiError } from '@/utils/apiErrors'
+import { icons } from '@/lib/icons'
 import RuleSheet from './RuleSheet.vue'
 
 const { t } = useI18n()
@@ -63,7 +61,7 @@ async function onMove(rule: RuleRead, delta: -1 | 1) {
 </script>
 
 <template>
-  <RgCard :title="t('settings.rules.title')">
+  <AuCard :title="t('settings.rules.title')">
     <p class="mb-3 text-sm text-ink-muted">{{ t('settings.rules.explainer') }}</p>
 
     <p v-if="store.rules.length === 0" class="py-4 text-center text-sm text-ink-faint">
@@ -77,17 +75,13 @@ async function onMove(rule: RuleRead, delta: -1 | 1) {
         class="flex items-center gap-2 py-2"
         :data-testid="`rule-row-${rule.id}`"
       >
-        <!-- el switch necesita ancho propio (su primitiva es fila completa);
-             label vacío + aria-label con el nombre real de la regla -->
-        <div class="shrink-0">
-          <RgSwitch
-            :model-value="rule.enabled"
-            label=""
-            :aria-label="t('settings.rules.toggle', { name: displayName(rule) })"
-            :data-testid="`rule-toggle-${rule.id}`"
-            @update:model-value="onToggle(rule, $event)"
-          />
-        </div>
+        <!-- sin texto visible: el aria-label lleva el nombre real de la regla -->
+        <AuSwitch
+          :model-value="rule.enabled"
+          :aria-label="t('settings.rules.toggle', { name: displayName(rule) })"
+          :data-testid="`rule-toggle-${rule.id}`"
+          @update:model-value="onToggle(rule, $event)"
+        />
 
         <!-- cuerpo tappable → editar. Regla desactivada se atenúa entera -->
         <button
@@ -102,39 +96,39 @@ async function onMove(rule: RuleRead, delta: -1 | 1) {
           <span v-if="rule.name" class="block truncate text-xs text-ink-muted">
             {{ summary(rule) }}
           </span>
-          <span class="rg-metric block truncate text-xs text-amber">{{ rule.dest_template }}</span>
+          <span class="au-metric block truncate text-xs text-accent">{{ rule.dest_template }}</span>
         </button>
 
         <!-- ↑/↓: tap-target 40px, deshabilitado en los bordes -->
         <div class="flex shrink-0 flex-col">
           <button
             type="button"
-            class="flex h-10 w-10 items-center justify-center rounded-sm text-ink-muted hover:text-ink disabled:opacity-30"
+            class="flex h-10 w-10 items-center justify-center rounded-ctl text-ink-muted hover:text-ink disabled:opacity-30"
             :disabled="index === 0 || undefined"
             :aria-label="t('settings.rules.moveUp', { name: displayName(rule) })"
             :data-testid="`rule-up-${rule.id}`"
             @click="onMove(rule, -1)"
           >
-            <RgIcon name="chevron-down" :size="18" class="rotate-180" />
+            <AuIcon :icon="icons['chevron-down']" size="lg" class="rotate-180" />
           </button>
           <button
             type="button"
-            class="flex h-10 w-10 items-center justify-center rounded-sm text-ink-muted hover:text-ink disabled:opacity-30"
+            class="flex h-10 w-10 items-center justify-center rounded-ctl text-ink-muted hover:text-ink disabled:opacity-30"
             :disabled="index === store.rules.length - 1 || undefined"
             :aria-label="t('settings.rules.moveDown', { name: displayName(rule) })"
             :data-testid="`rule-down-${rule.id}`"
             @click="onMove(rule, 1)"
           >
-            <RgIcon name="chevron-down" :size="18" />
+            <AuIcon :icon="icons['chevron-down']" size="lg" />
           </button>
         </div>
       </li>
     </ul>
 
-    <RgButton variant="ghost" block class="mt-3" data-testid="rule-add" @click="openSheet(null)">
+    <AuButton variant="secondary" block class="mt-3" data-testid="rule-add" @click="openSheet(null)">
       + {{ t('settings.rules.add') }}
-    </RgButton>
+    </AuButton>
 
     <RuleSheet :open="sheetOpen" :rule="editing" @close="sheetOpen = false" />
-  </RgCard>
+  </AuCard>
 </template>

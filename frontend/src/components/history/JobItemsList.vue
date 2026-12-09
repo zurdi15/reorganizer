@@ -6,15 +6,13 @@
 // atributos vía binding (anti-XSS), jamás HTML.
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AuButton, AuIcon, AuSpinner } from 'audhumla'
 
-import RgButton from '@/lib/RgButton.vue'
-import RgIcon from '@/lib/RgIcon.vue'
-import RgSpinner from '@/lib/RgSpinner.vue'
-import type { IconName } from '@/lib/icons'
 import { useJobsStore } from '@/stores/jobs'
 import type { JobItem, JobItemStatus } from '@/types/api'
 import { toastApiError } from '@/utils/apiErrors'
 import { middleTruncate } from '@/utils/format'
+import { icons, type IconName } from '@/lib/icons'
 
 const PAGE_SIZE = 50
 
@@ -87,15 +85,15 @@ function slugText(slug: string): string {
   <div data-testid="job-items">
     <!-- primera carga: spinner centrado; las siguientes reusan el botón -->
     <div v-if="loading && items.length === 0" class="flex justify-center py-4">
-      <RgSpinner data-testid="job-items-spinner" />
+      <AuSpinner :label="$t('common.loading')" data-testid="job-items-spinner" class="text-accent size-6" />
     </div>
 
     <template v-else-if="items.length === 0">
       <div v-if="failed" class="flex flex-col items-center gap-2 py-2">
         <p class="text-sm text-ink-muted">{{ t('history.items.loadFailed') }}</p>
-        <RgButton variant="ghost" data-testid="job-items-retry" @click="loadPage">
+        <AuButton variant="secondary" data-testid="job-items-retry" @click="loadPage">
           {{ t('common.retry') }}
-        </RgButton>
+        </AuButton>
       </div>
       <p v-else class="py-2 text-sm text-ink-muted" data-testid="job-items-empty">
         {{ t('history.items.empty') }}
@@ -114,9 +112,9 @@ function slugText(slug: string): string {
             class="flex items-start gap-2 py-1.5"
             data-testid="job-item-error"
           >
-            <RgIcon name="warning" :size="16" class="mt-0.5 shrink-0 text-danger" />
+            <AuIcon :icon="icons.warning" class="mt-0.5 shrink-0 text-danger" />
             <div class="min-w-0">
-              <p class="rg-metric text-sm text-ink" :title="item.source_path">
+              <p class="au-metric text-sm text-ink" :title="item.source_path">
                 {{ middleTruncate(item.source_path, 44) }}
               </p>
               <p class="text-2xs text-danger">{{ slugText(item.error ?? 'generic') }}</p>
@@ -132,19 +130,18 @@ function slugText(slug: string): string {
           class="flex items-start gap-2 py-1.5"
           data-testid="job-item-row"
         >
-          <RgIcon
-            :name="STATUS_ICONS[item.status]"
-            :size="16"
+          <AuIcon
+            :icon="icons[STATUS_ICONS[item.status]]"
+            :class="item.status === 'done' ? 'text-success' : 'text-ink-faint'"
             class="mt-0.5 shrink-0"
-            :class="item.status === 'done' ? 'text-ok' : 'text-ink-faint'"
           />
           <div class="min-w-0">
-            <p class="rg-metric text-sm text-ink" :title="item.source_path">
+            <p class="au-metric text-sm text-ink" :title="item.source_path">
               {{ middleTruncate(item.source_path, 44) }}
             </p>
             <p
               v-if="destOf(item)"
-              class="rg-metric text-2xs text-ink-muted"
+              class="au-metric text-2xs text-ink-muted"
               :title="destOf(item) ?? undefined"
             >
               → {{ middleTruncate(destOf(item)!, 44) }}
@@ -156,9 +153,9 @@ function slugText(slug: string): string {
         </li>
       </ul>
 
-      <RgButton
+      <AuButton
+        variant="secondary"
         v-if="hasMore"
-        variant="ghost"
         block
         :loading="loading"
         class="mt-2"
@@ -166,7 +163,7 @@ function slugText(slug: string): string {
         @click="loadPage"
       >
         {{ t('history.items.loadMore') }}
-      </RgButton>
+      </AuButton>
     </template>
   </div>
 </template>
