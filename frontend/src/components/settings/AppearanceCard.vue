@@ -49,7 +49,7 @@ const languageModel = computed<Locale>({
           v-model="themeModel"
           :items="themeOptions"
           :label="t('settings.appearance.theme')"
-          class="w-full [&>button]:flex-1"
+          block
           data-testid="appearance-theme"
         />
       </div>
@@ -59,7 +59,7 @@ const languageModel = computed<Locale>({
           v-model="languageModel"
           :items="languageOptions"
           :label="t('settings.appearance.language')"
-          class="w-full [&>button]:flex-1"
+          block
           data-testid="appearance-language"
         />
       </div>

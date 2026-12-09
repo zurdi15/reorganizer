@@ -80,7 +80,7 @@ async function commit() {
           :items="modeOptions"
           :label="t('organize.confirm.mode')"
           data-testid="confirm-mode"
-          class="w-full [&>button]:flex-1"
+          block
         />
       </div>
 
@@ -91,7 +91,7 @@ async function commit() {
           :items="strategyOptions"
           :label="t('organize.confirm.strategy')"
           data-testid="confirm-strategy"
-          class="w-full [&>button]:flex-1"
+          block
         />
       </div>
 

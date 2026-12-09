@@ -79,9 +79,7 @@ function onEmptyAction() {
       <AuField :label="t('history.filters.search')" hide-label>
         <AuInput v-model="query" type="search" :placeholder="t('history.filters.search')" data-testid="history-search" />
       </AuField>
-      <AuField :label="t('history.filters.status')" hide-label>
-        <AuSelect v-model="statusFilter" :items="statusOptions" />
-      </AuField>
+      <AuSelect v-model="statusFilter" :items="statusOptions" :label="t('history.filters.status')" />
     </div>
 
     <RouterLink

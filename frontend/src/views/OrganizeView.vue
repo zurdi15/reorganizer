@@ -56,7 +56,7 @@ onMounted(() => {
            sistema; unknown solo si existe (en danger, como el strip) -->
       <div v-if="input.summary" class="flex flex-wrap items-center gap-2" data-testid="input-summary">
         <AuChip size="sm" tone="accent">{{ t('organize.summaryPhotos', input.summary.photo) }}</AuChip>
-        <AuChip size="sm" tone="info">{{ t('organize.summaryVideos', input.summary.video) }}</AuChip>
+        <AuChip size="sm" tone="accent-2">{{ t('organize.summaryVideos', input.summary.video) }}</AuChip>
         <AuChip size="sm" v-if="input.summary.unknown > 0" tone="danger">
           {{ t('organize.summaryUnknown', input.summary.unknown) }}
         </AuChip>

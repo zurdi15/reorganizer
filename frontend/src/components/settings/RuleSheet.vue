@@ -187,14 +187,14 @@ async function runTest() {
           :items="mediaOptions"
           :label="t('settings.rule.mediaType')"
           data-testid="rule-media-type"
-          class="w-full [&>button]:flex-1"
+          block
         />
         <AuSegmented
           v-model="orientation"
           :items="orientationOptions"
           :label="t('settings.rule.orientation')"
           data-testid="rule-orientation"
-          class="w-full [&>button]:flex-1"
+          block
         />
         <AuField
           :label="t('settings.rule.filenameRegex')"
@@ -260,13 +260,13 @@ async function runTest() {
           v-model="testMediaType"
           :items="mediaOptions.slice(1)"
           :label="t('settings.rule.mediaType')"
-          class="w-full [&>button]:flex-1"
+          block
         />
         <AuSegmented
           v-model="testOrientation"
           :items="orientationOptions"
           :label="t('settings.rule.orientation')"
-          class="w-full [&>button]:flex-1"
+          block
         />
         <AuButton variant="secondary" block :loading="testing" data-testid="rule-test-run" @click="runTest">
           {{ t('settings.rule.testRun') }}

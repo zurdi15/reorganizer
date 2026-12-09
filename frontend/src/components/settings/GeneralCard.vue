@@ -82,7 +82,7 @@ const transferMode = computed({
           :items="uploadDuplicateOptions"
           :label="t('settings.general.uploadDuplicates')"
           data-testid="general-upload-duplicates"
-          class="w-full [&>button]:flex-1"
+          block
         />
         <span class="text-xs text-ink-faint">{{ t('settings.general.uploadDuplicatesHint') }}</span>
       </div>
@@ -93,7 +93,7 @@ const transferMode = computed({
           :items="duplicateOptions"
           :label="t('settings.general.duplicates')"
           data-testid="general-duplicates"
-          class="w-full [&>button]:flex-1"
+          block
         />
       </div>
       <div class="flex flex-col gap-1.5">
@@ -103,7 +103,7 @@ const transferMode = computed({
           :items="transferOptions"
           :label="t('settings.general.transfer')"
           data-testid="general-transfer"
-          class="w-full [&>button]:flex-1"
+          block
         />
       </div>
     </div>
