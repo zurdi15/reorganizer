@@ -11,10 +11,12 @@ export const upload = {
     canceled: 'Cancelado',
     skipped: 'Ya estaba en la bandeja',
     localDuplicate: 'Selección duplicada',
-    // métricas de una subida terminada: velocidad, duración y reintentos
-    // velocidad y tiempo en una línea, reintentos en la siguiente: en el
-    // móvil no se corta nada
-    speed: '{speed} MB/s · {seconds} s',
+    // métricas de una subida terminada: velocidad media y duración en una
+    // línea, reintentos en la siguiente: en el móvil no se corta nada
+    speed: '{speed} · {time}',
+    // la fila que sube: lo subido de su total, y su ritmo con lo que le queda
+    sent: '{done} de {total}',
+    eta: 'quedan ~{time}',
     retries: 'sin reintentos | 1 reintento | {n} reintentos',
     show: 'Ver archivos',
   },
@@ -25,6 +27,9 @@ export const upload = {
     skipped: '{n} ya estaban',
     errors: '{n} errores',
     progress: '{done} de {total}',
+    // bajo la barra del lote: bytes resueltos, velocidad y lo que queda
+    transferred: '{done} de {total}',
+    eta: 'quedan ~{time}',
     keepOpen: 'Mantén la app abierta hasta que termine la subida.',
     paused: 'Subidas en pausa.',
     pause: 'Pausar',

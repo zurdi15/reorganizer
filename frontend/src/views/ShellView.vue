@@ -62,7 +62,10 @@ watch(() => route.path, () => {
 </script>
 
 <template>
-  <div class="h-dvh flex">
+  <!-- el marco ocupa la caja de lo fijo (fixed inset-0), no 100dvh: en el
+       móvil dvh y lo fijo pueden no coincidir mientras se mueve la barra del
+       navegador, y la barra de acciones acababa debajo de la de navegación -->
+  <div class="fixed inset-0 flex">
     <!-- RAIL VERTICAL (desktop): dos columnas — rail fijo + columna de
          contenido. hidden en móvil; ahí manda la barra inferior. -->
     <aside class="hidden sm:flex sm:flex-col w-56 shrink-0 border-r border-line bg-surface">
@@ -152,24 +155,27 @@ watch(() => route.path, () => {
       >
         <!-- wrapper de FLUJO — columna centrada, al menos tan alta como el
              scroller para que la barra de acciones de un paso corto quede al
-             pie. au-dock-pb reserva el hueco de la barra inferior fija
-             (--au-dock-bottom) más un respiro, salvo si la vista termina en
+             pie. au-dock-pb deja un respiro al final (la barra inferior ya no
+             tapa nada: va después del <main>), salvo si la vista termina en
              una AuActionBar: ahí el respiro haría que la barra pegada saltase
              al llegar al final del scroll. -->
         <div class="au-dock-pb mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 pt-4">
           <RouterView />
         </div>
       </main>
-    </div>
 
-    <!-- BARRA INFERIOR (móvil). Oculta en desktop: ahí el dock vuelve a 0 -->
-    <AuBottomNav
-      class="sm:hidden"
-      :items="bottomItems"
-      :active="activeSection"
-      :as="RouterLink"
-      :label="$t('shell.nav.label')"
-      data-testid="bottom-nav"
-    />
+      <!-- BARRA INFERIOR (móvil), EN EL FLUJO tras el <main>: el scroller acaba
+           justo donde empieza la barra, así que la barra de acciones se apoya
+           en ella por construcción. Oculta en desktop: ahí el dock vuelve a 0 -->
+      <AuBottomNav
+        class="sm:hidden"
+        :items="bottomItems"
+        :active="activeSection"
+        :as="RouterLink"
+        :fixed="false"
+        :label="$t('shell.nav.label')"
+        data-testid="bottom-nav"
+      />
+    </div>
   </div>
 </template>

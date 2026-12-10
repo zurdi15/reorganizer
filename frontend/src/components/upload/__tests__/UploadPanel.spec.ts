@@ -52,6 +52,9 @@ describe('UploadPanel', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('[data-testid="upload-progress-count"]').text()).toContain('5')
+    // la barra va por bytes y brilla mientras sube; debajo, lo resuelto del total
+    expect(wrapper.find('[data-testid="upload-progress"] [data-au-progress-sheen]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="summary-transfer"]').text()).toBe('0 B de 5 B')
     expect(wrapper.find('[data-testid="summary-keep-open"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="pause-uploads"]').exists()).toBe(true)
     // plegada: ninguna fila montada hasta abrirla

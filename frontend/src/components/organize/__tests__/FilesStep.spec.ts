@@ -56,7 +56,9 @@ describe('FilesStep', () => {
   it('shows the inbox under a compact upload bar, and counts the whole folder', async () => {
     const { wrapper } = await mountStep({ total: 250 })
 
-    expect(wrapper.get('[data-testid="dropzone-button"]').classes()).toContain('py-3')
+    // la subida queda en una fila: ya hay archivos
+    expect(wrapper.get('[data-testid="dropzone"] button').classes()).toContain('py-3')
+    expect(wrapper.get('[data-testid="dropzone"]').text()).toContain('Añadir fotos y vídeos')
     expect(wrapper.find('[data-testid="input-grid"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="input-summary"]').text()).toContain('1 foto')
     // el TOTAL del folder, no la página cargada
@@ -66,7 +68,8 @@ describe('FilesStep', () => {
   it('with an empty inbox and nothing uploading, the upload zone is the whole step', async () => {
     const { wrapper } = await mountStep({ files: [], total: 0 })
 
-    expect(wrapper.get('[data-testid="dropzone-button"]').classes()).toContain('p-6')
+    expect(wrapper.get('[data-testid="dropzone"] button').classes()).toContain('p-6')
+    expect(wrapper.get('[data-testid="dropzone"]').classes()).toContain('min-h-[40dvh]')
     expect(wrapper.find('[data-testid="input-summary"]').exists()).toBe(false)
     expect((wrapper.get('[data-testid="files-next"]').element as HTMLButtonElement).disabled).toBe(true)
   })

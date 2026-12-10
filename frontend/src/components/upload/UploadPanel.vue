@@ -5,15 +5,37 @@
 // bandeja, justo debajo.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuButton, AuDisclosure, AuIcon, AuProgress } from 'audhumla'
+import { AuButton, AuDisclosure, AuIcon, AuProgress, formatBytes, formatDuration, formatRate, useRate } from 'audhumla'
 
 import UploadQueue from './UploadQueue.vue'
 import { backgroundSyncState } from '@/lib/backgroundUploads'
 import { icons } from '@/lib/icons'
 import { useUploadsStore } from '@/stores/uploads'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const uploads = useUploadsStore()
+
+// subiendo de verdad (no en pausa, no solo en cola): la barra brilla y hay ritmo
+const moving = computed(() => uploads.active && !uploads.paused && uploads.stats.uploading > 0)
+
+// el ritmo sale de los bytes que cruzan la red, suavizado (useRate); lo que
+// queda, de los bytes del lote aún sin resolver a ese ritmo
+const { rate } = useRate(() => uploads.sentBytes, { active: moving })
+const transfer = computed(() => {
+  if (!uploads.active || uploads.batchBytes <= 0) return null
+  const parts = [
+    t('upload.summary.transferred', {
+      done: formatBytes(uploads.batchDoneBytes, locale.value),
+      total: formatBytes(uploads.batchBytes, locale.value),
+    }),
+  ]
+  if (moving.value && rate.value > 0) {
+    parts.push(formatRate(rate.value, locale.value))
+    const left = Math.max(0, uploads.batchBytes - uploads.batchDoneBytes)
+    parts.push(t('upload.summary.eta', { time: formatDuration(left / rate.value, locale.value, { estimate: true }) }))
+  }
+  return parts.join(' · ')
+})
 
 const line = computed(() => {
   const s = uploads.stats
@@ -79,13 +101,18 @@ const backgroundHint = computed(() => {
       >{{ t('upload.summary.progress', { done: uploads.processed, total: uploads.total }) }}</span>
     </div>
 
+    <!-- por BYTES, no por archivos: un vídeo grande también la mueve; el
+         brillo que la recorre dice que sigue viva entre paso y paso -->
     <AuProgress
       v-if="uploads.active"
-      :value="uploads.processed"
-      :max="uploads.total || 1"
+      :value="uploads.batchDoneBytes"
+      :max="uploads.batchBytes || 1"
+      :live="moving"
       :label="t('upload.title')"
       size="md"
+      data-testid="upload-progress"
     />
+    <p v-if="transfer" class="au-metric text-xs text-ink-muted" data-testid="summary-transfer">{{ transfer }}</p>
 
     <p v-if="line" class="au-metric text-sm text-ink-muted" data-testid="summary-line">{{ line }}</p>
     <!-- iOS mata los XHR en segundo plano: el aviso pasivo se queda mientras sube -->

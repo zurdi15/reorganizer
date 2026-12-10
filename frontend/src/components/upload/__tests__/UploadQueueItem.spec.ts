@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick, reactive } from 'vue'
 
 import UploadQueueItem from '../UploadQueueItem.vue'
 import { createI18nInstance } from '@/i18n'
@@ -39,7 +40,7 @@ describe('UploadQueueItem', () => {
     const wrapper = mountItem()
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
     expect(wrapper.get('[data-testid="item-thumb"]').attributes('src')).toBe('blob:mock-1')
-    expect(wrapper.text()).toContain('1 KB')
+    expect(wrapper.text()).toContain('1 kB')
 
     wrapper.unmount()
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-1')
@@ -70,10 +71,34 @@ describe('UploadQueueItem', () => {
   it('puts speed and time on one line and the retries on the next', () => {
     const wrapper = mountItem({
       status: 'done',
-      metrics: { speedBps: 5 * 1024 * 1024, durationMs: 2500, retries: 0, chunkErrors: 0 },
+      metrics: { speedBps: 5_200_000, durationMs: 2500, retries: 0, chunkErrors: 0 },
     })
     const lines = wrapper.get('[data-testid="item-metrics"]').findAll('p').map((line) => line.text())
-    expect(lines).toEqual(['5.0 MB/s · 2.5 s', 'sin reintentos'])
+    expect(lines).toEqual(['5,2 MB/s · 3 s', 'sin reintentos'])
+  })
+
+  // un vídeo pesado no puede parecer colgado: lo subido de su total, el
+  // brillo de la barra y, en cuanto hay ritmo, la velocidad y lo que queda
+  it('while uploading, shows what is sent, a live bar, its pace and the time left', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(performance, 'now').mockImplementation(() => Date.now())
+    try {
+      const item = reactive(makeItem({ kind: 'video', name: 'clip.mp4', size: 100_000_000, status: 'uploading', progress: 0.1 }))
+      const wrapper = mount(UploadQueueItem, { props: { item }, global: { plugins: [createI18nInstance()] } })
+      expect(wrapper.get('[data-testid="item-size"]').text()).toBe('10 MB de 100 MB')
+      expect(wrapper.find('[data-au-progress-sheen]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="item-pace"]').exists()).toBe(false)
+
+      // 5 MB cada medio segundo: 10 MB/s; faltan 80 MB, unos 8 s (en pasos de 5 s)
+      for (let step = 0; step < 2; step++) {
+        item.progress += 0.05
+        vi.advanceTimersByTime(500)
+      }
+      await nextTick()
+      expect(wrapper.get('[data-testid="item-pace"]').text()).toBe('10 MB/s · quedan ~10 s')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('queued: shows the waiting icon and an always-visible cancel button', () => {
