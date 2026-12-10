@@ -142,4 +142,21 @@ describe('InputFileSheet', () => {
     expect(q('[data-testid="sheet-delete"]')).not.toBeNull()
     expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')).toBe(false)
   })
+
+  it('shows the low-resolution copy that is not kept, and warns it goes with the video on delete', async () => {
+    await mountSheet({ ...FILE, sidecars: ['DJI_0042.LRF'] })
+
+    const block = q('[data-testid="sheet-sidecars"]') as HTMLElement
+    expect(block.textContent).toContain('DJI_0042.LRF')
+    expect(block.textContent).toContain('No se guarda')
+
+    ;(q('[data-testid="sheet-delete"]') as HTMLElement).click()
+    await rendered()
+    expect(document.body.textContent).toContain('También se borrará DJI_0042.LRF.')
+  })
+
+  it('shows no companions block for a file without them', async () => {
+    await mountSheet()
+    expect(q('[data-testid="sheet-sidecars"]')).toBeNull()
+  })
 })

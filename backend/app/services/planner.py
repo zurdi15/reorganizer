@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from ..config import get_settings
 from ..models import Job, JobItem, Rule, utcnow
-from . import metadata
+from . import metadata, sidecars
 from . import rules as rules_engine
 from .broadcaster import Broadcaster
 
@@ -74,8 +74,12 @@ async def _plan(
     if not input_dir.is_dir():
         raise PlanError("input_dir_missing")
 
-    # scan recursivo (solo archivos, sin dotfiles ni .rg-tmp) fuera del loop
-    files = await asyncio.to_thread(lambda: list(_scan_input(input_dir)))
+    # scan recursivo (solo archivos, sin dotfiles ni .rg-tmp) fuera del loop.
+    # Los acompañantes de un vídeo (el .LRF de los DJI) no son items: van en
+    # el de su vídeo, que los descarta al ejecutarse (no se guardan)
+    files, companions = await asyncio.to_thread(
+        lambda: sidecars.pair(_scan_input(input_dir))
+    )
     total = len(files)
     job.total = total
     session.commit()
@@ -119,6 +123,11 @@ async def _plan(
                 matched_rule_id=rule_id,
                 # rel a output_dir: dest del job / carpeta de la regla / nombre
                 planned_dest=f"{job.dest_path}/{rendered}/{path.name}",
+                sidecars=[
+                    side.relative_to(input_dir).as_posix()
+                    for side in companions.get(path, [])
+                ]
+                or None,
             )
         )
         pending += 1

@@ -96,6 +96,32 @@ describe('stores/uploads', () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled()
   })
 
+  // el .LRF de los DJI es una copia en baja resolución que no se guarda: se
+  // quita de la selección antes de gastar red, con un aviso
+  it('leaves DJI .LRF files out of the queue, with one notice for all of them', () => {
+    const store = useUploadsStore()
+    store.enqueue([
+      makeFile('DJI_0001.MP4', 'video/mp4'),
+      makeFile('DJI_0001.LRF', ''),
+      makeFile('DJI_0002.lrf', ''),
+    ])
+    expect(store.items.map((i) => i.name)).toEqual(['DJI_0001.MP4'])
+    expect(store.total).toBe(1)
+    expect(store.batchBytes).toBe(1)
+    expect(mocked.calls.map((c) => c.file.name)).toEqual(['DJI_0001.MP4'])
+    expect(toastList.value.map((t) => [t.tone, t.title])).toEqual([
+      ['info', '2 archivos .LRF omitidos: son copias en baja resolución de DJI'],
+    ])
+  })
+
+  it('a selection of only .LRF files queues nothing', () => {
+    const store = useUploadsStore()
+    store.enqueue([makeFile('DJI_0001.LRF', '')])
+    expect(store.items).toHaveLength(0)
+    expect(store.active).toBe(false)
+    expect(toastList.value).toHaveLength(1)
+  })
+
   it('honors UPLOAD_CONCURRENCY=2 and pumps the next queued file on each settle', async () => {
     const store = useUploadsStore()
     const files = [1, 2, 3, 4, 5].map((n) => makeFile(`f${n}.jpg`))

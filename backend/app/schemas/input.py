@@ -15,6 +15,10 @@ class InputFile(BaseModel):
     # photo|video|unknown por extensión (barato; la clasificación real por
     # contenido solo ocurre en planning)
     kind: str
+    # nombres de sus acompañantes en la misma carpeta (el .LRF de un vídeo
+    # DJI): no salen como entradas propias y no se guardan (ver
+    # services/sidecars)
+    sidecars: list[str] = []
 
 
 class InputFilesPage(BaseModel):
@@ -50,6 +54,8 @@ class InputProbe(BaseModel):
     camera_model: str | None
     # regla que matchearía en un plan: {id, name, dest} o null (→ `_unknown`)
     matched_rule: dict | None = None
+    # acompañantes que se descartarán con él (ver services/sidecars)
+    sidecars: list[str] = []
 
 
 class InputDates(BaseModel):

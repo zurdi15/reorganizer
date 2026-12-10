@@ -11,6 +11,7 @@ import { inputThumbUrl } from '@/api/input'
 import type { InputFile, MediaKind } from '@/types/api'
 import { icons, type IconName } from '@/lib/icons'
 import { BADGE_TONES } from '@/lib/tones'
+import { sidecarTags } from '@/lib/sidecars'
 
 const props = defineProps<{ file: InputFile }>()
 const emit = defineEmits<{ open: [] }>()
@@ -39,9 +40,21 @@ watch(
 
 const showThumb = computed(() => props.file.kind !== 'unknown' && !thumbFailed.value)
 
+// sus acompañantes (el .LRF de un DJI, que no se guarda) no tienen celda
+// propia: se anuncian aquí, con su extensión
+const tags = computed(() => sidecarTags(props.file.sidecars))
+
 // nombres de archivo SIEMPRE como texto/atributo vía binding (anti-XSS):
 // jamás concatenados en HTML
-const label = computed(() => `${props.file.name} · ${t(`organize.kinds.${props.file.kind}`)}`)
+const label = computed(() =>
+  [
+    props.file.name,
+    t(`organize.kinds.${props.file.kind}`),
+    tags.value && t('organize.sidecars.with', { tags: tags.value }),
+  ]
+    .filter(Boolean)
+    .join(' · '),
+)
 </script>
 
 <template>
@@ -70,6 +83,13 @@ const label = computed(() => `${props.file.name} · ${t(`organize.kinds.${props.
     <span class="absolute bottom-1 left-1">
       <AuChip size="sm" :tone="BADGE_TONES[file.kind]" data-testid="input-card-badge">
         <AuIcon :icon="icons[KIND_ICONS[file.kind]]" size="xs" />
+      </AuChip>
+    </span>
+    <!-- acompañante detectado (no se guarda): clip + extensión en la esquina opuesta -->
+    <span v-if="tags" class="absolute right-1 bottom-1">
+      <AuChip size="sm" tone="neutral" data-testid="input-card-sidecar">
+        <AuIcon :icon="icons.paperclip" size="xs" />
+        <span class="au-metric">{{ tags }}</span>
       </AuChip>
     </span>
   </button>

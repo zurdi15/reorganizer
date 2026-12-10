@@ -24,7 +24,7 @@ from ..schemas.input import (
     InputProbe,
     InputSummary,
 )
-from ..services import metadata, thumbs
+from ..services import metadata, sidecars, thumbs
 from ..services import rules as rules_engine
 from ..services.paths import resolve_under
 
@@ -60,8 +60,10 @@ async def list_files(
 
 def _collect_files(root, offset: int, limit: int) -> InputFilesPage:
     # el walk solo produce rutas (barato); el total sale de contarlas y SOLO se
-    # hace stat de la página pedida — no de los miles de ficheros
-    paths = list(_iter_files(root))
+    # hace stat de la página pedida — no de los miles de ficheros. Los
+    # acompañantes de un vídeo (el .LRF de los DJI) no son entradas propias:
+    # se anuncian en la de su vídeo
+    paths, companions = sidecars.pair(_iter_files(root))
     total = len(paths)
     page = paths[offset : offset + limit] if limit else paths[offset:]
     files: list[InputFile] = []
@@ -79,6 +81,7 @@ def _collect_files(root, offset: int, limit: int) -> InputFilesPage:
                 size_bytes=stat.st_size,
                 mtime=stat.st_mtime,
                 kind=thumbs.kind_for(path),
+                sidecars=[side.name for side in companions.get(path, [])],
             )
         )
     return InputFilesPage(files=files, total=total)
@@ -90,7 +93,9 @@ def summary() -> InputSummary:
     counts = {"photo": 0, "video": 0, "unknown": 0}
     total = 0
     if root.is_dir():
-        for path in _iter_files(root):
+        # los acompañantes emparejados no cuentan: no se guardan
+        paths, _ = sidecars.pair(_iter_files(root))
+        for path in paths:
             counts[thumbs.kind_for(path)] += 1
             total += 1
     return InputSummary(total=total, **counts)
@@ -168,6 +173,7 @@ async def probe(path: str = Query(...), db: Session = Depends(get_db)) -> InputP
         camera_make=info.camera_make,
         camera_model=info.camera_model,
         matched_rule=matched_rule,
+        sidecars=[side.name for side in sidecars.sidecars_of(target)],
     )
 
 
@@ -223,4 +229,8 @@ def delete_file(path: str = Query(...)) -> None:
     target = resolve_under(get_settings().input_dir, path)
     if not target.is_file():
         raise HTTPException(status_code=404, detail="file_not_found")
+    # sus acompañantes se van con él: sin el vídeo no sirven, y quedarían en
+    # la bandeja como desconocidos
+    for side in sidecars.sidecars_of(target):
+        side.unlink(missing_ok=True)
     target.unlink()

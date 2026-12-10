@@ -65,6 +65,16 @@ export const organize = {
     video: 'Vídeo',
     unknown: 'Sin clasificar',
   },
+  // acompañantes de un vídeo (el .LRF de los DJI): no se guardan
+  sidecars: {
+    // trozo del aria-label de la celda
+    with: 'con {tags}',
+    // el clip de las filas del plan
+    discarded: 'su {tags} se descarta',
+    heading: 'Copia en baja resolución',
+    hint: 'No se guarda: al organizar moviendo, se borra de la bandeja con el vídeo.',
+    deleteToo: 'También se borrará {names}. | También se borrarán {names}.',
+  },
   // sheet de detalle de archivo
   sheet: {
     title: 'Archivo',

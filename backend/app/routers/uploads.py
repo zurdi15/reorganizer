@@ -55,6 +55,12 @@ async def upload_files(
         raise HTTPException(status_code=422, detail="no_files")
     if len(files) > MAX_FILES_PER_REQUEST:
         raise HTTPException(status_code=422, detail="too_many_files")
+    # antes de escribir nada: un lote con un .LRF no deja la mitad guardada
+    try:
+        for upload in files:
+            uploads_service.check_storable(upload.filename)
+    except uploads_service.NotStoredError:
+        raise HTTPException(status_code=422, detail="lrf_not_stored") from None
     settings = get_settings()
     strategy = _strategy(db)
     results: list[UploadResult] = []
@@ -87,6 +93,10 @@ def create_session(
         )
     except uploads_service.UploadTooLargeError:
         raise HTTPException(status_code=413, detail="file_too_large") from None
+    except uploads_service.NotStoredError:
+        # el .LRF de los DJI: copia en baja resolución que no se guarda; el
+        # cliente ya ni lo pone en cola, esto cubre a los demás (curl, PWA vieja)
+        raise HTTPException(status_code=422, detail="lrf_not_stored") from None
     except uploads_service.DuplicateFilenameError:
         # 409 con `skip`: el archivo ya está en la bandeja, ni se abre sesión.
         # No es un fallo — el cliente marca el archivo como saltado.

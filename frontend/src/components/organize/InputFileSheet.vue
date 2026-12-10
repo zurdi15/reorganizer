@@ -6,7 +6,7 @@
 // caro y la grid no debe dispararlo en lote.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuButton, AuChip, AuDialog, AuSpinner, formatBytes, toast } from 'audhumla'
+import { AuButton, AuChip, AuDialog, AuIcon, AuSpinner, formatBytes, toast } from 'audhumla'
 
 import { inputThumbUrl, probeInputFile } from '@/api/input'
 import { useInputStore } from '@/stores/input'
@@ -14,6 +14,7 @@ import type { InputFile, InputProbe } from '@/types/api'
 import { resolveApiErrorMessage, toastApiError } from '@/utils/apiErrors'
 import { formatRelativeDate } from '@/utils/format'
 import { BADGE_TONES } from '@/lib/tones'
+import { icons } from '@/lib/icons'
 
 const props = defineProps<{ file: InputFile | null }>()
 const emit = defineEmits<{ close: [] }>()
@@ -53,6 +54,9 @@ watch(
   },
   { immediate: true },
 )
+
+// el .LRF de un DJI no se guarda: se lista aquí, y se borra con su vídeo
+const sidecars = computed(() => props.file?.sidecars ?? [])
 
 const showPreview = computed(() => props.file !== null && props.file.kind !== 'unknown' && !previewFailed.value)
 
@@ -123,6 +127,19 @@ async function confirmDelete() {
         <span class="au-metric text-sm text-ink-muted">{{ formatRelativeDate(new Date(file.mtime * 1000), locale) }}</span>
       </div>
 
+      <div
+        v-if="sidecars.length > 0"
+        class="flex items-start gap-2 rounded-ctl border border-line bg-canvas p-3"
+        data-testid="sheet-sidecars"
+      >
+        <AuIcon :icon="icons.paperclip" class="mt-0.5 text-ink-muted" />
+        <div class="min-w-0 flex-1">
+          <p class="text-xs text-ink-faint">{{ t('organize.sidecars.heading') }}</p>
+          <p v-for="name in sidecars" :key="name" class="au-metric break-all text-sm text-ink">{{ name }}</p>
+          <p class="mt-1 text-xs text-ink-muted">{{ t('organize.sidecars.hint') }}</p>
+        </div>
+      </div>
+
       <!-- ficha del probe: EXIF/cámara/regla en mono -->
       <div class="rounded-ctl border border-line bg-canvas p-3" data-testid="sheet-probe">
         <div v-if="probeLoading" class="flex items-center gap-2 text-sm text-ink-muted">
@@ -152,7 +169,12 @@ async function confirmDelete() {
           {{ t('organize.sheet.delete') }}
         </AuButton>
         <template v-else>
-          <p class="text-center text-sm text-danger">{{ t('organize.sheet.deleteWarning') }}</p>
+          <p class="text-center text-sm text-danger">
+            {{ t('organize.sheet.deleteWarning') }}
+            <template v-if="sidecars.length > 0">
+              {{ t('organize.sidecars.deleteToo', { names: sidecars.join(', ') }, sidecars.length) }}
+            </template>
+          </p>
           <AuButton
             variant="primary"
             tone="danger"

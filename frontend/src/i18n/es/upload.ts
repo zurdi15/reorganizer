@@ -48,4 +48,7 @@ export const upload = {
   toastDone: 'Subida completada | 1 archivo subido | {n} archivos subidos',
   toastSkipped:
     'Archivos ya en la bandeja | 1 archivo ya estaba en la bandeja | {n} archivos ya estaban en la bandeja',
+  // los .LRF de DJI: se quitan de la selección antes de subir nada
+  toastNotStored:
+    'Sin archivos LRF | 1 archivo .LRF omitido: es una copia en baja resolución de DJI | {n} archivos .LRF omitidos: son copias en baja resolución de DJI',
 } as const
