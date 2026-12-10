@@ -12,8 +12,8 @@ import {
   UploadSkippedError,
 } from '@/api/uploads'
 import { i18n } from '@/i18n'
-import { cancelBackgroundUpload, registerUploadBackgroundSync } from '@/lib/backgroundUploads'
 import {
+  dropLegacyStorage,
   loadPersistedUploads,
   persistUpload,
   removePersistedUpload,
@@ -55,6 +55,11 @@ export interface UploadItem {
 }
 
 export const UPLOAD_CONCURRENCY = 2
+
+// una subida que no terminó cuando se cerró la app: el navegador guarda sus
+// datos, no el archivo (ver lib/uploadPersistence). Vuelve a la cola cuando
+// se elige de nuevo ese archivo, y sigue desde lo que el servidor ya tiene.
+export type InterruptedUpload = PersistedUpload
 
 // Costura para el refresh del input al drenar la cola: el backend ya emite
 // input-changed por WS al terminar cada upload, pero si el socket está caído
@@ -102,8 +107,16 @@ function slugFor(error: unknown): string {
   return 'generic'
 }
 
+// el mismo archivo elegido otra vez: mismo nombre y tamaño. La fecha solo
+// desempata (algún selector de Android no la conserva entre una vez y otra).
+function findInterrupted(list: InterruptedUpload[], file: File): InterruptedUpload | undefined {
+  const candidates = list.filter((record) => record.name === file.name && record.size === file.size)
+  return candidates.find((record) => record.lastModified === file.lastModified) ?? candidates[0]
+}
+
 export const useUploadsStore = defineStore('uploads', () => {
   const items = ref<UploadItem[]>([])
+  const interrupted = ref<InterruptedUpload[]>([])
 
   // ---- CONTRATO DEL SHELL (slab CTA del nav) — conservar tal cual ----
   //   active: hay subidas en curso (queued/uploading)
@@ -174,20 +187,17 @@ export const useUploadsStore = defineStore('uploads', () => {
     const write = () => {
       persistTimers.delete(item.id)
       const resume = resumes.get(item.id)
+      // sus datos y su sesión, NUNCA item.file: guardar el File copia sus
+      // bytes al almacenamiento del navegador (ver lib/uploadPersistence)
       void persistUpload({
         id: item.id,
-        file: item.file,
         name: item.name,
         size: item.size,
+        lastModified: item.file.lastModified,
         kind: item.kind,
-        status: item.status as PersistedUpload['status'],
-        progress: item.progress,
-        errorSlug: item.errorSlug,
-        batch: item.batch,
         uploadId: resume?.uploadId,
         received: resume?.received,
         updatedAt: Date.now(),
-        metrics: item.metrics,
       })
     }
     if (immediate) write()
@@ -297,6 +307,19 @@ export const useUploadsStore = defineStore('uploads', () => {
         seen.add(`${file.name}\u0000${file.size}\u0000${file.lastModified}`)
         stats.queued++ // nace en cola (aún no está en la lista: sin setStatus)
         items.value.push(item)
+        // ¿se cortó en una sesión anterior? sigue desde lo que el servidor ya tiene
+        const previous =
+          interrupted.value.length > 0 && !item.localDuplicate
+            ? findInterrupted(interrupted.value, file)
+            : undefined
+        if (previous) {
+          interrupted.value = interrupted.value.filter((record) => record !== previous)
+          void removePersistedUpload(previous.id)
+          if (previous.uploadId) {
+            resumes.set(item.id, { uploadId: previous.uploadId, received: previous.received })
+            setProgress(item, (previous.received ?? 0) / Math.max(1, file.size), false)
+          }
+        }
         persist(item, true)
         if (item.localDuplicate) {
           setStatus(item, 'skipped')
@@ -393,7 +416,6 @@ export const useUploadsStore = defineStore('uploads', () => {
             timestamp: Date.now(),
             ...(item.metrics ?? { durationMs: 0, chunkErrors: 0, retries: 0, speedBps: 0 }),
           })
-          void registerUploadBackgroundSync()
         }
       })
       .finally(() => {
@@ -467,7 +489,6 @@ export const useUploadsStore = defineStore('uploads', () => {
       // nunca llegó a la red: fuera de la lista y su hueco del contador del
       // lote se devuelve (el slab no muestra fantasmas)
       dropSession(id)
-      cancelBackgroundUpload(id)
       stats.queued-- // sale de la lista entera, no cambia de estado
       forget(item)
       items.value.splice(index, 1)
@@ -482,14 +503,12 @@ export const useUploadsStore = defineStore('uploads', () => {
       setStatus(item, 'canceled')
       leaveBatchBytes(item)
       aborts.get(id)?.()
-      cancelBackgroundUpload(id)
       dropSession(id)
     }
   }
 
-  // acción de conjunto del resumen: suelta todo lo que aún no salió; lo que
-  // está en vuelo conserva su cancel individual. Una sola pasada — encadenar
-  // cancel(id) por item hacía findIndex+splice (y su reactividad) N veces.
+  // suelta todo lo que aún no salió. Una sola pasada — encadenar cancel(id)
+  // por item hacía findIndex+splice (y su reactividad) N veces.
   function cancelPending() {
     if (stats.queued === 0) return
     const keep: UploadItem[] = []
@@ -506,6 +525,24 @@ export const useUploadsStore = defineStore('uploads', () => {
     items.value = keep
     cursor = 0 // la lista se ha reconstruido: el cursor viejo ya no vale
     checkDrain()
+  }
+
+  // «Cancelar» del resumen: lo que está en cola y lo que está subiendo
+  function cancelAll() {
+    for (const item of items.value.filter((candidate) => candidate.status === 'uploading')) {
+      cancel(item.id)
+    }
+    cancelPending()
+  }
+
+  // «Descartar» lo que no terminó en una sesión anterior: fuera de la lista
+  // y, si llegó a abrir sesión, sus bytes a medias fuera del servidor
+  function discardInterrupted() {
+    for (const record of interrupted.value) {
+      if (record.uploadId) deleteSession(record.uploadId)
+      void removePersistedUpload(record.id)
+    }
+    interrupted.value = []
   }
 
   // limpia SOLO lo terminado-bien (done/skipped) y lo cancelado a propósito.
@@ -527,48 +564,16 @@ export const useUploadsStore = defineStore('uploads', () => {
     cursor = 0 // la lista se ha reconstruido: el cursor viejo ya no vale
   }
 
+  // al arrancar: lo que quedó sin subir la última vez se lista (no se puede
+  // seguir solo: el navegador no guarda los archivos) y las bases de antes,
+  // que sí los guardaban, se borran
   async function restorePersisted() {
+    dropLegacyStorage()
     const saved = await loadPersistedUploads()
     if (saved.length === 0) return
-    for (const savedItem of saved) {
-      if (items.value.some((item) => item.id === savedItem.id)) continue
-      const status: UploadStatus =
-        savedItem.status === 'uploading' || savedItem.errorSlug === 'offline'
-          ? 'queued'
-          : savedItem.status
-      const item: UploadItem = {
-        id: savedItem.id,
-        file: savedItem.file,
-        name: savedItem.name,
-        size: savedItem.size,
-        kind: savedItem.kind,
-        status,
-        progress: savedItem.progress,
-        errorSlug: status === 'error' ? savedItem.errorSlug : undefined,
-        batch: savedItem.batch,
-        localDuplicate: savedItem.errorSlug === 'local_duplicate',
-        metrics: savedItem.metrics,
-      }
-
-      items.value.push(item)
-      stats[status]++
-      if (savedItem.uploadId || savedItem.received !== undefined) {
-        resumes.set(item.id, { uploadId: savedItem.uploadId, received: savedItem.received })
-      }
-      nextId = Math.max(nextId, item.id + 1)
-      if (status === 'queued') total.value++
-    }
-    if (stats.queued > 0) {
-      active.value = true
-      batchSeq = Math.max(batchSeq, ...items.value.map((item) => item.batch))
-      // lo que vuelve a la cola es UN lote: sus bytes, con lo ya subido
-      for (const item of items.value) {
-        if (item.status !== 'queued') continue
-        item.batch = batchSeq
-        joinBatchBytes(item)
-      }
-      pump()
-    }
+    const live = new Set(items.value.map((item) => item.id))
+    interrupted.value = saved.filter((record) => !live.has(record.id))
+    nextId = Math.max(nextId, ...saved.map((record) => record.id + 1))
   }
 
   function pause() {
@@ -580,15 +585,11 @@ export const useUploadsStore = defineStore('uploads', () => {
     pump()
   }
 
-  // iOS suspende los XHR al pasar a background: los interrumpidos aparecen
-  // como error de RED (offline) al rechazarse su promesa. Al VOLVER a
-  // foreground se auto-reanudan (su sesión por trozos sigue viva: continúan
-  // desde received, sin re-subir los GB ya enviados) y se re-bombea la cola.
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') {
-      void registerUploadBackgroundSync()
-      return
-    }
+  // los cortados por la RED (offline) vuelven solos a la cola: su sesión por
+  // trozos sigue viva, así que continúan desde received sin re-subir los GB ya
+  // enviados. Pasa al volver la conexión y al volver a la app (iOS suspende
+  // los XHR en segundo plano y los rechaza como red caída).
+  function resumeOffline() {
     for (const item of items.value) {
       if (item.status === 'error' && item.errorSlug === 'offline') {
         beginBatchIfDrained()
@@ -599,7 +600,12 @@ export const useUploadsStore = defineStore('uploads', () => {
       }
     }
     pump()
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') resumeOffline()
   })
+  window.addEventListener('online', resumeOffline)
 
   void restorePersisted()
 
@@ -621,7 +627,10 @@ export const useUploadsStore = defineStore('uploads', () => {
     retryFailed,
     cancel,
     cancelPending,
+    cancelAll,
     clearFinished,
+    interrupted,
+    discardInterrupted,
     pause,
     resume,
   }

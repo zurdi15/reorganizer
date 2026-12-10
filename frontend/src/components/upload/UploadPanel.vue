@@ -5,10 +5,19 @@
 // bandeja, justo debajo.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuButton, AuDisclosure, AuIcon, AuProgress, formatBytes, formatDuration, formatRate, useRate } from 'audhumla'
+import {
+  AuAlert,
+  AuButton,
+  AuDisclosure,
+  AuIcon,
+  AuProgress,
+  formatBytes,
+  formatDuration,
+  formatRate,
+  useRate,
+} from 'audhumla'
 
 import UploadQueue from './UploadQueue.vue'
-import { backgroundSyncState } from '@/lib/backgroundUploads'
 import { icons } from '@/lib/icons'
 import { useUploadsStore } from '@/stores/uploads'
 
@@ -42,9 +51,9 @@ const line = computed(() => {
   const parts: string[] = []
   if (s.uploading > 0) parts.push(t('upload.summary.uploading', { n: s.uploading }))
   if (s.queued > 0) parts.push(t('upload.summary.queued', { n: s.queued }))
-  if (s.done > 0) parts.push(t('upload.summary.done', { n: s.done }))
-  if (s.skipped > 0) parts.push(t('upload.summary.skipped', { n: s.skipped }))
-  if (s.error > 0) parts.push(t('upload.summary.errors', { n: s.error }))
+  if (s.done > 0) parts.push(t('upload.summary.done', { n: s.done }, s.done))
+  if (s.skipped > 0) parts.push(t('upload.summary.skipped', { n: s.skipped }, s.skipped))
+  if (s.error > 0) parts.push(t('upload.summary.errors', { n: s.error }, s.error))
   return parts.join(' · ')
 })
 
@@ -58,6 +67,10 @@ const finishedCount = computed(
   () => uploads.stats.done + uploads.stats.skipped + uploads.stats.canceled,
 )
 
+// «Cancelar» corta lo que está subiendo y lo que espera
+const cancellable = computed(() => uploads.stats.queued + uploads.stats.uploading > 0)
+const hasActions = computed(() => uploads.active || uploads.stats.error > 0)
+
 // la cola fila a fila, plegada; con errores se abre sola: es ahí donde está
 // cada reintento
 const queueOpen = ref(uploads.stats.error > 0)
@@ -68,15 +81,14 @@ watch(
   },
 )
 
-// el estado de Background Sync solo se cuenta cuando cambia algo para el
-// usuario: mientras sube, y en lenguaje de a pie
-const backgroundHint = computed(() => {
+// la nota bajo el resumen: en pausa lo dice; subiendo, qué pasa si se corta
+// la conexión (cada archivo sigue desde lo que el servidor ya tiene)
+const note = computed(() => {
   if (!uploads.active) return null
-  const state = backgroundSyncState.value
-  return state === 'registered' || state === 'running' || state === 'failed'
-    ? t(`upload.summary.background.${state}`)
-    : null
+  return uploads.paused ? t('upload.summary.paused') : t('upload.summary.connection')
 })
+
+const interruptedCount = computed(() => uploads.interrupted.length)
 </script>
 
 <template>
@@ -115,16 +127,20 @@ const backgroundHint = computed(() => {
     <p v-if="transfer" class="au-metric text-xs text-ink-muted" data-testid="summary-transfer">{{ transfer }}</p>
 
     <p v-if="line" class="au-metric text-sm text-ink-muted" data-testid="summary-line">{{ line }}</p>
-    <!-- iOS mata los XHR en segundo plano: el aviso pasivo se queda mientras sube -->
-    <p v-if="uploads.active" class="text-xs text-ink-faint" data-testid="summary-keep-open">
-      {{ uploads.paused ? t('upload.summary.paused') : t('upload.summary.keepOpen') }}
-      <template v-if="backgroundHint">{{ backgroundHint }}</template>
-    </p>
+    <p v-if="note" class="text-xs text-ink-faint" data-testid="summary-note">{{ note }}</p>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <!-- las acciones del lote en una rejilla de dos, con el mismo peso; si
+         quedan impares, la última ocupa la fila. Lo de la lista (quitar lo
+         terminado) va dentro de «Ver archivos», con la lista -->
+    <div
+      v-if="hasActions"
+      class="grid grid-cols-2 gap-2 [&>*:last-child:nth-child(odd)]:col-span-2"
+      data-testid="upload-actions"
+    >
       <AuButton
         v-if="uploads.active && !uploads.paused"
         size="sm"
+        block
         :icon="icons.pause"
         data-testid="pause-uploads"
         @click="uploads.pause()"
@@ -134,6 +150,7 @@ const backgroundHint = computed(() => {
       <AuButton
         v-if="uploads.active && uploads.paused"
         size="sm"
+        block
         :icon="icons.play"
         data-testid="resume-uploads"
         @click="uploads.resume()"
@@ -143,6 +160,7 @@ const backgroundHint = computed(() => {
       <AuButton
         v-if="uploads.stats.error > 0"
         size="sm"
+        block
         :icon="icons.refresh"
         data-testid="retry-failed"
         @click="uploads.retryFailed()"
@@ -150,35 +168,69 @@ const backgroundHint = computed(() => {
         {{ t('upload.summary.retryFailed') }}
       </AuButton>
       <AuButton
-        v-if="uploads.stats.queued > 0"
+        v-if="cancellable"
         size="sm"
-        variant="ghost"
-        data-testid="cancel-pending"
-        @click="uploads.cancelPending()"
+        tone="danger"
+        block
+        :icon="icons.x"
+        data-testid="cancel-uploads"
+        @click="uploads.cancelAll()"
       >
-        {{ t('upload.summary.cancelPending') }}
-      </AuButton>
-      <AuButton
-        v-if="finishedCount > 0"
-        size="sm"
-        variant="ghost"
-        data-testid="clear-finished"
-        @click="uploads.clearFinished()"
-      >
-        {{ t('upload.summary.clearFinished') }}
+        {{ t('upload.summary.cancel') }}
       </AuButton>
     </div>
 
     <AuDisclosure
+      v-if="uploads.items.length > 0"
       v-model:open="queueOpen"
       :title="t('upload.queue.show')"
       :count="uploads.items.length"
       panel-class="px-0 py-0"
       data-testid="upload-queue-toggle"
     >
+      <div v-if="finishedCount > 0" class="flex justify-end border-b border-line px-3 py-2">
+        <AuButton
+          size="sm"
+          variant="ghost"
+          :icon="icons['list-done']"
+          data-testid="clear-finished"
+          @click="uploads.clearFinished()"
+        >
+          {{ t('upload.summary.clearFinished') }}
+        </AuButton>
+      </div>
       <div class="px-3">
         <UploadQueue />
       </div>
     </AuDisclosure>
+
+    <!-- lo que no terminó la última vez: el navegador no guarda los archivos
+         (ocuparían GB), así que se vuelven a añadir y siguen donde iban -->
+    <AuAlert
+      v-if="interruptedCount > 0"
+      tone="warning"
+      :title="t('upload.interrupted.title', { n: interruptedCount }, interruptedCount)"
+      data-testid="upload-interrupted"
+    >
+      <p>{{ t('upload.interrupted.body', interruptedCount) }}</p>
+      <ul class="mt-2 flex flex-col gap-0.5">
+        <li
+          v-for="record in uploads.interrupted.slice(0, 5)"
+          :key="record.id"
+          class="au-metric flex justify-between gap-3 text-xs"
+        >
+          <span class="min-w-0 truncate">{{ record.name }}</span>
+          <span class="shrink-0">{{ formatBytes(record.size, locale) }}</span>
+        </li>
+        <li v-if="interruptedCount > 5" class="text-xs">
+          {{ t('upload.interrupted.more', { n: interruptedCount - 5 }) }}
+        </li>
+      </ul>
+      <template #actions>
+        <AuButton size="sm" data-testid="discard-interrupted" @click="uploads.discardInterrupted()">
+          {{ t('upload.interrupted.discard') }}
+        </AuButton>
+      </template>
+    </AuAlert>
   </section>
 </template>

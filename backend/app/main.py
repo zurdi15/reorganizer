@@ -12,6 +12,7 @@ from .db import make_engine, make_sessionmaker
 from .routers import (
     input as input_router,
     jobs as jobs_router,
+    maintenance as maintenance_router,
     output as output_router,
     rules as rules_router,
     settings as settings_router,
@@ -90,6 +91,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     app.include_router(input_router.router, prefix=API_PREFIX)
     app.include_router(output_router.router, prefix=API_PREFIX)
     app.include_router(jobs_router.router, prefix=API_PREFIX)
+    app.include_router(maintenance_router.router, prefix=API_PREFIX)
     app.include_router(ws_router.router, prefix=API_PREFIX)
 
     @app.get(f"{API_PREFIX}/health", tags=["health"])

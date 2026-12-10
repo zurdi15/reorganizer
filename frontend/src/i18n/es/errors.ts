@@ -2,6 +2,7 @@
 // patrón berserk. Cada oleada añade aquí los slugs de sus endpoints.
 export const errors = {
   generic: 'Algo ha fallado. Inténtalo de nuevo.',
+  maintenance_busy: 'Ya hay un borrado en marcha. Espera a que termine.',
   offline: 'Sin conexión con el servidor. Comprueba la red y reintenta.',
   // fallback fielded de client.ts para 422 de pydantic sin slug propio;
   // {field} es el nombre del campo tal cual lo reporta pydantic
