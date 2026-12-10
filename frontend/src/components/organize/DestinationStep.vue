@@ -33,7 +33,7 @@ const disabled = computed(() => organize.destSegments.length === 0 || waitingUpl
       </div>
     </AuCard>
 
-    <AuActionBar class="-mx-4 mt-auto">
+    <AuActionBar class="rg-organize-action-bar -mx-4 mt-auto">
       <template #start>
         <AuButton
           :icon="icons['arrow-left']"

@@ -66,6 +66,7 @@ onMounted(() => {
         :complete="organize.stage === 'done'"
         :navigable="navigable"
         :label="t('organize.steps.label')"
+        class="rg-organize-steps"
         data-testid="organize-steps"
         @select="goTo"
       />

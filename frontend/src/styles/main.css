@@ -17,6 +17,26 @@
    área segura incluida: la barra de acciones se pega justo encima sin
    rendija. Desde sm la barra está oculta y el dock vuelve a 0. */
 
+/* El dock y las barras de acción comparten el mismo borde inferior. La barra
+   de acción necesita quedar en su propia capa para que sus controles no sean
+   recortados por la navegación fija durante el cambio de ruta o el primer
+   cálculo del alto del dock. */
+.rg-organize-action-bar {
+  bottom: var(--au-dock-bottom);
+  z-index: var(--au-z-nav);
+}
+
+/* AuSteps divide cada conector en dos mitades alrededor del punto. La mitad
+   izquierda debe crecer desde el punto siguiente, no desde el centro del
+   hueco, para que ambos lados formen una línea completa durante la transición. */
+.rg-organize-steps [class~='rounded-s-none'] > span {
+  transform-origin: right;
+}
+
+.rg-organize-steps:dir(rtl) [class~='rounded-s-none'] > span {
+  transform-origin: left;
+}
+
 html {
   overflow-y: auto;
   /* corta el pull-to-refresh de Android: un tirón hacia abajo con la app

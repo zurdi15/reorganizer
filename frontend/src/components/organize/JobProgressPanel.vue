@@ -217,7 +217,7 @@ function logKey(event: LogEvent, index: number): string {
 
   </AuCard>
 
-  <AuActionBar class="-mx-4">
+  <AuActionBar class="rg-organize-action-bar -mx-4">
     <AuButton
       v-if="running"
       variant="secondary"

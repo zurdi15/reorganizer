@@ -216,7 +216,7 @@ function commit() {
       </template>
     </section>
 
-    <AuActionBar class="-mx-4 mt-auto">
+    <AuActionBar class="rg-organize-action-bar -mx-4 mt-auto">
       <template #start>
         <AuButton :icon="icons['arrow-left']" data-testid="plan-back" @click="organize.backToCompose()">
           {{ t('organize.review.back') }}

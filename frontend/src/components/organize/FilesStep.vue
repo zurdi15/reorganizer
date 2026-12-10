@@ -72,7 +72,7 @@ function refresh() {
       <InputGrid />
     </section>
 
-    <AuActionBar class="-mx-4 mt-auto">
+    <AuActionBar class="rg-organize-action-bar -mx-4 mt-auto">
       <template #start>
         <span class="au-metric text-sm text-ink-muted" data-testid="files-bar-count">
           {{ t('organize.fileCount', input.total) }}
