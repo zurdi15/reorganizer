@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuButton, AuCard, AuChip, AuSpinner } from 'audhumla'
+import { AuButton, AuCard, AuChip, AuSpinner, formatBytes } from 'audhumla'
 
 import { fetchSystemHealth, type SystemHealth } from '@/api/status'
-import { formatBytes } from '@/utils/format'
 import { useUploadsStore } from '@/stores/uploads'
 import { BADGE_TONES } from '@/lib/tones'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const uploads = useUploadsStore()
 const health = ref<SystemHealth | null>(null)
 const loading = ref(true)
@@ -47,7 +46,7 @@ onMounted(load)
       <div>
         <p class="text-xs text-ink-faint">{{ t('settings.status.storage') }}</p>
         <p class="au-metric text-sm text-ink">
-          {{ health ? `${formatBytes(health.storage.free_bytes)} / ${formatBytes(health.storage.total_bytes)}` : '—' }}
+          {{ health ? `${formatBytes(health.storage.free_bytes, locale)} / ${formatBytes(health.storage.total_bytes, locale)}` : '—' }}
         </p>
       </div>
     </div>

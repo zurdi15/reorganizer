@@ -118,6 +118,16 @@ export const useUploadsStore = defineStore('uploads', () => {
   const skipped = ref(0)
   const processed = computed(() => done.value + skipped.value)
 
+  // los BYTES del lote: lo que suman sus archivos y lo ya resuelto (subido o
+  // saltado). La barra del resumen va por bytes, no por archivos: un vídeo de
+  // 3 GB no puede tenerla quieta en «0 de 1» diez minutos. Mantenidos en cada
+  // cambio de progreso (O(1)), como los contadores de abajo.
+  const batchBytes = ref(0)
+  const batchDoneBytes = ref(0)
+  // bytes que han cruzado la red en la sesión (solo crece): de aquí sale la
+  // velocidad. Lo saltado no cuenta: no viajó.
+  const sentBytes = ref(0)
+
   // Contadores por estado para el resumen ("3 subiendo · 12 en cola · …"),
   // MANTENIDOS en cada transición en vez de derivados con un barrido. Antes
   // eran un computed O(n) que se invalidaba en cada archivo terminado, y
@@ -203,12 +213,35 @@ export const useUploadsStore = defineStore('uploads', () => {
   // drenado; los items llevan su nº para saber si cuentan en el slab actual
   let batchSeq = 0
 
+  // TODO cambio de progreso pasa por aquí: mantiene los bytes del lote (si el
+  // item es del lote en curso) y los de red (si viajaron de verdad)
+  function setProgress(item: UploadItem, fraction: number, travelled = true) {
+    const delta = (fraction - item.progress) * item.size
+    item.progress = fraction
+    if (item.batch === batchSeq) batchDoneBytes.value += delta
+    if (travelled && delta > 0) sentBytes.value += delta
+  }
+
+  // un item sale del lote en curso (cancelado): sus bytes dejan de contar
+  function leaveBatchBytes(item: UploadItem) {
+    if (item.batch !== batchSeq) return
+    batchBytes.value -= item.size
+    batchDoneBytes.value -= item.progress * item.size
+  }
+
+  function joinBatchBytes(item: UploadItem) {
+    batchBytes.value += item.size
+    batchDoneBytes.value += item.progress * item.size
+  }
+
   function beginBatchIfDrained() {
     if (active.value) return
     batchSeq++
     done.value = 0
     total.value = 0
     skipped.value = 0
+    batchBytes.value = 0
+    batchDoneBytes.value = 0
     active.value = true
   }
 
@@ -218,6 +251,7 @@ export const useUploadsStore = defineStore('uploads', () => {
     if (item.batch === batchSeq) return
     item.batch = batchSeq
     total.value++
+    joinBatchBytes(item)
   }
 
   // fuente única (picker, drag&drop, y en v1.1 Web Share Target): File[].
@@ -230,6 +264,7 @@ export const useUploadsStore = defineStore('uploads', () => {
     if (list.length === 0) return
     beginBatchIfDrained()
     total.value += list.length
+    for (const file of list) batchBytes.value += file.size
     const seen = new Set(
       items.value
         .filter((item) => item.status !== 'canceled')
@@ -259,7 +294,7 @@ export const useUploadsStore = defineStore('uploads', () => {
         persist(item, true)
         if (item.localDuplicate) {
           setStatus(item, 'skipped')
-          item.progress = 1
+          setProgress(item, 1, false)
           item.errorSlug = 'local_duplicate'
           skipped.value++
         }
@@ -286,7 +321,7 @@ export const useUploadsStore = defineStore('uploads', () => {
 
   function markSkipped(item: UploadItem) {
     setStatus(item, 'skipped')
-    item.progress = 1
+    setProgress(item, 1, false)
     item.errorSlug = undefined
     skipped.value++
     resumes.delete(item.id)
@@ -305,7 +340,7 @@ export const useUploadsStore = defineStore('uploads', () => {
         const now = Date.now()
         if (fraction < 1 && now - lastTs < PROGRESS_MIN_MS) return
         lastTs = now
-        item.progress = fraction
+        setProgress(item, fraction)
         persist(item)
       },
       onMetrics: (metrics) => {
@@ -323,7 +358,7 @@ export const useUploadsStore = defineStore('uploads', () => {
           return
         }
         setStatus(item, 'done')
-        item.progress = 1
+        setProgress(item, 1)
         done.value++
         resumes.delete(item.id) // sesión ya consumida por complete
         recordUploadMetric({
@@ -386,6 +421,8 @@ export const useUploadsStore = defineStore('uploads', () => {
     const item = items.value.find((i) => i.id === id)
     if (!item || (item.status !== 'error' && item.status !== 'canceled')) return
     beginBatchIfDrained()
+    // un cancelado del lote en curso dejó de contar sus bytes: vuelven
+    if (item.status === 'canceled' && item.batch === batchSeq) joinBatchBytes(item)
     joinBatch(item)
     setStatus(item, 'queued')
     // no se resetea progress: el retry REANUDA desde el % ya subido
@@ -430,12 +467,14 @@ export const useUploadsStore = defineStore('uploads', () => {
       items.value.splice(index, 1)
       // el borrado corre los índices: el cursor apuntaría un item más allá
       if (index < cursor) cursor--
+      leaveBatchBytes(item)
       if (item.batch === batchSeq && total.value > 0) total.value--
       forget(item)
       checkDrain()
     } else if (item.status === 'uploading') {
       // marcar ANTES de abortar (ver el catch de start)
       setStatus(item, 'canceled')
+      leaveBatchBytes(item)
       aborts.get(id)?.()
       cancelBackgroundUpload(id)
       dropSession(id)
@@ -455,6 +494,7 @@ export const useUploadsStore = defineStore('uploads', () => {
       }
       dropSession(item.id)
       stats.queued--
+      leaveBatchBytes(item)
       if (item.batch === batchSeq && total.value > 0) total.value--
     }
     items.value = keep
@@ -515,6 +555,12 @@ export const useUploadsStore = defineStore('uploads', () => {
     if (stats.queued > 0) {
       active.value = true
       batchSeq = Math.max(batchSeq, ...items.value.map((item) => item.batch))
+      // lo que vuelve a la cola es UN lote: sus bytes, con lo ya subido
+      for (const item of items.value) {
+        if (item.status !== 'queued') continue
+        item.batch = batchSeq
+        joinBatchBytes(item)
+      }
       pump()
     }
   }
@@ -559,6 +605,9 @@ export const useUploadsStore = defineStore('uploads', () => {
     total,
     skipped,
     processed,
+    batchBytes,
+    batchDoneBytes,
+    sentBytes,
     stats,
     enqueue,
     pump,

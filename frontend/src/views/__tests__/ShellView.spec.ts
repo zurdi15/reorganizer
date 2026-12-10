@@ -83,6 +83,18 @@ describe('ShellView', () => {
 
   // la píldora es UNA para toda la barra y viaja al item activo: su
   // desplazamiento es la posición del item (100% = un item)
+  // el marco ocupa la caja de lo fijo y la barra inferior va EN SU FLUJO,
+  // justo tras el <main>: el scroller acaba donde empieza la barra, así que la
+  // barra de acciones de un paso se apoya en ella sin depender de dvh
+  it('frames the app on the fixed box, with the bottom nav in the flow right after the scroller', async () => {
+    const wrapper = await mountApp()
+    const bottom = wrapper.get('[data-testid="bottom-nav"]')
+    const frame = bottom.element.closest('.inset-0')
+    expect(frame?.classList.contains('fixed')).toBe(true)
+    expect(bottom.classes()).not.toContain('fixed')
+    expect(bottom.element.previousElementSibling?.tagName).toBe('MAIN')
+  })
+
   it('moves the pill of the mobile bottom nav to the item of the current route', async () => {
     const wrapper = await mountApp()
     const bottom = wrapper.get('[data-testid="bottom-nav"]')

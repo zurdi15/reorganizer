@@ -10,18 +10,44 @@
 // la lista virtualizada mide cada fila al pintarla (useVirtualRows, de
 // Audhumla). El nombre lo parte AuBreakText: tras _ - . y, si ni así cabe,
 // por donde haga falta.
+//
+// MIENTRAS SUBE no se queda quieta: lo subido de su total, su ritmo y lo que
+// le queda (useRate), y un brillo que recorre la barra (AuProgress live). Un
+// vídeo de varios GB se ve avanzar aunque el % tarde en moverse.
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuBreakText, AuIcon, AuIconButton, AuProgress } from 'audhumla'
+import {
+  AuBreakText,
+  AuIcon,
+  AuIconButton,
+  AuProgress,
+  formatBytes,
+  formatDuration,
+  formatRate,
+  useRate,
+} from 'audhumla'
 
 import type { UploadItem } from '@/stores/uploads'
-import { formatBytes } from '@/utils/format'
 import { icons } from '@/lib/icons'
 
 const props = defineProps<{ item: UploadItem }>()
 const emit = defineEmits<{ retry: [id: number]; cancel: [id: number] }>()
 
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
+
+const uploading = computed(() => props.item.status === 'uploading')
+const { rate, remaining } = useRate(() => props.item.progress * props.item.size, {
+  active: uploading,
+  total: () => props.item.size,
+})
+const pace = computed(() => {
+  if (!uploading.value || rate.value <= 0) return null
+  const parts = [formatRate(rate.value, locale.value)]
+  if (remaining.value !== undefined) {
+    parts.push(t('upload.queue.eta', { time: formatDuration(remaining.value, locale.value, { estimate: true }) }))
+  }
+  return parts.join(' · ')
+})
 
 // La miniatura la crea y la LIBERA esta fila, no el store: con la lista
 // virtualizada solo hay ~20 filas montadas, así que en vez de miles de blob
@@ -75,7 +101,16 @@ const errorText = computed(() => {
     <div class="flex min-w-0 flex-1 flex-col gap-0.5">
       <!-- el nombre entero: los de cámara no tienen espacios -->
       <AuBreakText as="p" class="au-metric text-sm text-ink" :text="item.name" data-testid="item-name" />
-      <p class="au-metric text-xs text-ink-muted">{{ formatBytes(item.size) }}</p>
+      <p class="au-metric text-xs text-ink-muted" data-testid="item-size">
+        {{
+          uploading
+            ? t('upload.queue.sent', {
+              done: formatBytes(item.progress * item.size, locale),
+              total: formatBytes(item.size, locale),
+            })
+            : formatBytes(item.size, locale)
+        }}
+      </p>
       <div
         v-if="item.metrics && (item.status === 'done' || item.status === 'error')"
         class="text-xs text-ink-faint"
@@ -84,8 +119,8 @@ const errorText = computed(() => {
         <p class="au-metric">
           {{
             t('upload.queue.speed', {
-              speed: (item.metrics.speedBps / 1024 / 1024).toFixed(1),
-              seconds: (item.metrics.durationMs / 1000).toFixed(1),
+              speed: formatRate(item.metrics.speedBps, locale),
+              time: formatDuration(item.metrics.durationMs / 1000, locale),
             })
           }}
         </p>
@@ -99,12 +134,15 @@ const errorText = computed(() => {
       <p v-else-if="item.status === 'skipped'" class="text-xs text-ink-faint" data-testid="item-skipped">
         {{ item.localDuplicate ? t('upload.queue.localDuplicate') : t('upload.queue.skipped') }}
       </p>
-      <AuProgress
-        v-if="item.status === 'uploading'"
-        class="mt-1"
-        :value="item.progress * 100"
-        :label="item.name"
-      />
+      <template v-if="uploading">
+        <AuProgress
+          class="mt-1"
+          :value="item.progress * 100"
+          :label="item.name"
+          live
+        />
+        <p v-if="pace" class="au-metric text-xs text-ink-faint" data-testid="item-pace">{{ pace }}</p>
+      </template>
       <p
         v-else-if="item.status === 'error'"
         class="text-xs text-danger"

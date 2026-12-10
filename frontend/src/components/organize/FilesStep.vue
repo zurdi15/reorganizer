@@ -5,10 +5,9 @@
 // nada subiendo, la zona de subida ocupa la pantalla: es lo único que hacer.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuActionBar, AuButton, AuChip, AuIconButton } from 'audhumla'
+import { AuActionBar, AuButton, AuChip, AuDropzone, AuIconButton } from 'audhumla'
 
 import InputGrid from './InputGrid.vue'
-import UploadDropzone from '@/components/upload/UploadDropzone.vue'
 import UploadPanel from '@/components/upload/UploadPanel.vue'
 import { icons } from '@/lib/icons'
 import { useInputStore } from '@/stores/input'
@@ -27,6 +26,13 @@ const hasFiles = computed(() => input.total > 0)
 const settling = computed(() => input.loading && !input.loaded)
 const compactDropzone = computed(() => hasFiles.value || hasUploads.value || settling.value)
 
+// accept="image/*,video/*" hace que Chrome en Android abra el Photo Picker del
+// sistema, que LIMITA la multi-selección a ~100 (getPickImagesMaxLimit). En
+// Android se omite el accept para usar el explorador clásico (sin tope); en
+// iOS/desktop se conserva el filtro de galería (iOS no tiene ese límite).
+const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+const pickerAccept = isAndroid ? undefined : 'image/*,video/*'
+
 // recarga manual: el WS input-changed ya refresca solo; esto es el cinturón y
 // tirantes para cuando alguien toca el folder por SSH/Samba
 function refresh() {
@@ -38,7 +44,19 @@ function refresh() {
   <div class="flex flex-1 flex-col gap-4">
     <p class="text-sm text-ink-muted">{{ t('organize.files.intro') }}</p>
 
-    <UploadDropzone :compact="compactDropzone" @files="uploads.enqueue" />
+    <!-- la losa grande (~40dvh de diana con una mano) mientras no hay nada;
+         una fila en cuanto hay archivos. Al pulsarla o arrastrar encima se
+         ilumina con el acento (AuDropzone) -->
+    <AuDropzone
+      :label="compactDropzone ? t('upload.dropzone.addMore') : t('upload.dropzone.cta')"
+      :hint="t('upload.dropzone.hint')"
+      :accept="pickerAccept"
+      :compact="compactDropzone"
+      :icon="icons.upload"
+      :class="!compactDropzone && 'min-h-[40dvh]'"
+      data-testid="dropzone"
+      @files="uploads.enqueue"
+    />
 
     <UploadPanel v-if="hasUploads" />
 

@@ -6,13 +6,13 @@
 // caro y la grid no debe dispararlo en lote.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuButton, AuChip, AuDialog, AuSpinner, toast } from 'audhumla'
+import { AuButton, AuChip, AuDialog, AuSpinner, formatBytes, toast } from 'audhumla'
 
 import { inputThumbUrl, probeInputFile } from '@/api/input'
 import { useInputStore } from '@/stores/input'
 import type { InputFile, InputProbe } from '@/types/api'
 import { resolveApiErrorMessage, toastApiError } from '@/utils/apiErrors'
-import { formatBytes, formatRelativeDate } from '@/utils/format'
+import { formatRelativeDate } from '@/utils/format'
 import { BADGE_TONES } from '@/lib/tones'
 
 const props = defineProps<{ file: InputFile | null }>()
@@ -118,7 +118,7 @@ async function confirmDelete() {
 
       <div class="flex flex-wrap items-center gap-2">
         <AuChip size="sm" :tone="BADGE_TONES[file.kind]">{{ t(`organize.kinds.${file.kind}`) }}</AuChip>
-        <span class="au-metric text-sm text-ink-muted">{{ formatBytes(file.size_bytes) }}</span>
+        <span class="au-metric text-sm text-ink-muted">{{ formatBytes(file.size_bytes, locale) }}</span>
         <!-- mtime es epoch en SEGUNDOS: a milisegundos antes de construir el Date -->
         <span class="au-metric text-sm text-ink-muted">{{ formatRelativeDate(new Date(file.mtime * 1000), locale) }}</span>
       </div>

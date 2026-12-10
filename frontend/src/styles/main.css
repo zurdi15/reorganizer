@@ -7,15 +7,16 @@
 /* Lo que es solo de Reorganizer. Colores, radios, tipografía, foco y
    movimiento vienen de Audhumla (tema reorganizer): aquí no se define ninguno. */
 
-/* el scroll de la app vive DENTRO del <main> del shell (h-dvh + flex-1
-   min-h-0 overflow-y-auto — ver ShellView.vue): el documento nunca desborda */
+/* el scroll de la app vive DENTRO del <main> del shell (marco fixed inset-0
+   + flex-1 min-h-0 overflow-y-auto — ver ShellView.vue): el documento nunca
+   desborda */
 /* La respuesta táctil (au-press), el final del contenido bajo la barra
    inferior (au-dock-pb) y el scroll lateral sin barra (au-no-scrollbar) vienen
    de Audhumla. */
 
-/* --au-dock-bottom lo publica AuBottomNav (ShellView) con su alto MEDIDO,
-   área segura incluida: la barra de acciones se pega justo encima sin
-   rendija. Desde sm la barra está oculta y el dock vuelve a 0. */
+/* AuBottomNav va EN EL FLUJO tras el <main> (ShellView): publica su alto como
+   --au-dock-height (los toasts lo esquivan, el área segura es suya) y no tapa
+   nada del scroller (--au-dock-bottom 0). Desde sm está oculta. */
 
 html {
   overflow-y: auto;

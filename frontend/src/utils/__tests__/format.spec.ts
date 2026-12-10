@@ -1,34 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 
-import { formatBytes, formatRelativeDate } from '../format'
-
-describe('formatBytes', () => {
-  it('formats sub-KB sizes as plain bytes', () => {
-    expect(formatBytes(0)).toBe('0 B')
-    expect(formatBytes(512)).toBe('512 B')
-    expect(formatBytes(1023)).toBe('1023 B')
-  })
-
-  it('uses base 1024 and one decimal only when it matters', () => {
-    expect(formatBytes(1024)).toBe('1 KB')
-    expect(formatBytes(1536)).toBe('1.5 KB')
-    expect(formatBytes(10 * 1024 * 1024)).toBe('10 MB')
-    expect(formatBytes(12.3 * 1024 * 1024)).toBe('12.3 MB')
-    expect(formatBytes(4.5 * 1024 * 1024 * 1024)).toBe('4.5 GB')
-  })
-
-  it('tops out at TB instead of inventing units', () => {
-    expect(formatBytes(3 * 1024 ** 4)).toBe('3 TB')
-    expect(formatBytes(5000 * 1024 ** 4)).toBe('5000 TB')
-  })
-
-  it('degrades to a dash for garbage input', () => {
-    expect(formatBytes(-1)).toBe('—')
-    expect(formatBytes(Number.NaN)).toBe('—')
-    expect(formatBytes(Number.POSITIVE_INFINITY)).toBe('—')
-  })
-})
+import { formatRelativeDate } from '../format'
 
 describe('formatRelativeDate', () => {
   const now = new Date('2026-08-13T12:00:00Z')

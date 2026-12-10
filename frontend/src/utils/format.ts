@@ -1,24 +1,7 @@
-// Formateadores puros (testeables sin DOM): tamaños de archivo y fechas
-// relativas. El locale llega por parámetro con default es — los consumidores
+// Formateadores puros (testeables sin DOM): fechas relativas. Tamaños,
+// velocidades y duraciones vienen de Audhumla (formatBytes, formatRate,
+// formatDuration). El locale llega por parámetro con default es — los consumidores
 // de componentes pasan el locale activo de vue-i18n.
-
-// bytes → texto humano en base 1024, un decimal solo cuando aporta
-// (12.3 MB sí, 12.0 MB no). Techo en TB: nadie sube nada mayor.
-export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return '—'
-  if (bytes < 1024) return `${Math.round(bytes)} B`
-  const units = ['KB', 'MB', 'GB', 'TB']
-  let value = bytes
-  let unit = 'B'
-  for (const next of units) {
-    if (value < 1024) break
-    value /= 1024
-    unit = next
-  }
-  const rounded = Math.round(value * 10) / 10
-  const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
-  return `${text} ${unit}`
-}
 
 // fecha → relativo corto ("hace 3 min", "ayer") con Intl.RelativeTimeFormat;
 // más de una semana → fecha absoluta local (el relativo pierde utilidad).

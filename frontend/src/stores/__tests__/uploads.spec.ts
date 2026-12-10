@@ -129,6 +129,39 @@ describe('stores/uploads', () => {
     expect(store.items[0].progress).toBe(0.4)
   })
 
+  // la barra del resumen va por BYTES: lo subido, lo saltado (resuelto sin
+  // viajar) y lo cancelado (fuera del lote); los bytes de red solo crecen
+  it('counts the batch in bytes: what was sent, skipped or dropped', async () => {
+    const store = useUploadsStore()
+    const sized = (name: string, size: number) => new File(['x'.repeat(size)], name, { type: 'video/mp4' })
+    store.enqueue([sized('a.mp4', 1000), sized('b.mp4', 3000), sized('c.mp4', 6000)])
+    expect(store.batchBytes).toBe(10000)
+    expect(store.batchDoneBytes).toBe(0)
+
+    callsFor(store.items[0].file)[0].onProgress!(0.5)
+    callsFor(store.items[1].file)[0].onProgress!(0.1)
+    expect(store.batchDoneBytes).toBeCloseTo(800)
+    expect(store.sentBytes).toBeCloseTo(800)
+
+    store.cancel(store.items[2].id) // en cola: fuera del lote
+    expect(store.batchBytes).toBe(4000)
+    callsFor(store.items[0].file)[0].resolve([])
+    await flush()
+    expect(store.batchDoneBytes).toBeCloseTo(1300)
+    store.cancel(store.items[1].id) // subiendo al 10 %: fuera del lote
+    await flush()
+    expect(store.batchBytes).toBe(1000)
+    expect(store.batchDoneBytes).toBeCloseTo(1000)
+    expect(store.sentBytes).toBeCloseTo(1300)
+
+    // lote nuevo: el duplicado de la selección se resuelve sin viajar
+    const twice = sized('d.mp4', 2000)
+    store.enqueue([twice, twice])
+    expect(store.batchBytes).toBe(4000)
+    expect(store.batchDoneBytes).toBeCloseTo(2000)
+    expect(store.sentBytes).toBeCloseTo(1300)
+  })
+
   it('pauses new work without aborting active uploads and resumes it later', () => {
     const store = useUploadsStore()
     store.pause()
