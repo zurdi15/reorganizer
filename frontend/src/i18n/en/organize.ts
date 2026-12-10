@@ -9,7 +9,6 @@ export const organize = {
     organize: 'Organize',
   },
   files: {
-    intro: 'Upload photos and videos to the inbox, or carry on with what is already there.',
     inbox: 'In the inbox',
     next: 'Choose destination',
   },

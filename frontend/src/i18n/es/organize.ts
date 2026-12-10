@@ -12,7 +12,6 @@ export const organize = {
     organize: 'Organizar',
   },
   files: {
-    intro: 'Sube fotos y vídeos a la bandeja, o sigue con los que ya hay.',
     inbox: 'En la bandeja',
     next: 'Elegir destino',
   },

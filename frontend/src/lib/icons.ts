@@ -61,6 +61,8 @@ const paths = {
   'arrow-right': ['M4 12h16', 'M13 5l7 7-7 7'],
   // dos flechas circulares (recargar/reintentar)
   refresh: ['M20 5v4h-4', 'M19.4 9a8 8 0 1 0 .6 3'],
+  // lista con una marca: los terminados que se quitan de la cola
+  'list-done': ['M4 6h11', 'M4 12h11', 'M4 18h7', 'M15 18l2 2 4-4'],
   // clip: un archivo que va prendido a otro (el .LRF de un vídeo DJI)
   paperclip: [
     'M15.5 8v8.5a3.5 3.5 0 0 1-7 0V6a2.5 2.5 0 0 1 5 0v9.5a1 1 0 0 1-2 0V8',

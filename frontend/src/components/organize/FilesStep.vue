@@ -20,7 +20,8 @@ const input = useInputStore()
 const uploads = useUploadsStore()
 const organize = useOrganizeStore()
 
-const hasUploads = computed(() => uploads.items.length > 0)
+// la cola, o lo que no terminó de subirse la última vez que se abrió la app
+const hasUploads = computed(() => uploads.items.length > 0 || uploads.interrupted.length > 0)
 const hasFiles = computed(() => input.total > 0)
 // la bandeja aún sin primera respuesta: ni losa grande ni rejilla vacía
 const settling = computed(() => input.loading && !input.loaded)
@@ -42,7 +43,6 @@ function refresh() {
 
 <template>
   <div class="flex flex-1 flex-col gap-4">
-    <p class="text-sm text-ink-muted">{{ t('organize.files.intro') }}</p>
 
     <!-- la losa grande (~40dvh de diana con una mano) mientras no hay nada;
          una fila en cuanto hay archivos. Al pulsarla o arrastrar encima se

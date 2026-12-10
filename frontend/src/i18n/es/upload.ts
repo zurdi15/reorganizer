@@ -7,6 +7,14 @@ export const upload = {
     hint: 'o arrastra archivos aquí',
     addMore: 'Añadir fotos y vídeos',
   },
+  // lo que no terminó de subirse la última vez que se cerró la app
+  interrupted: {
+    title: 'Sin subidas a medias | 1 archivo no terminó de subirse | {n} archivos no terminaron de subirse',
+    body:
+      'La app se cerró antes de acabar. Vuelve a añadirlo y seguirá desde donde iba. | La app se cerró antes de acabar. Vuelve a añadirlos y cada uno seguirá desde donde iba.',
+    more: 'y {n} más',
+    discard: 'Descartar',
+  },
   queue: {
     canceled: 'Cancelado',
     skipped: 'Ya estaba en la bandeja',
@@ -23,26 +31,21 @@ export const upload = {
   summary: {
     uploading: '{n} subiendo',
     queued: '{n} en cola',
-    done: '{n} subidos',
-    skipped: '{n} ya estaban',
-    errors: '{n} errores',
+    done: '{n} subido | {n} subidos',
+    skipped: '{n} ya estaba | {n} ya estaban',
+    errors: '{n} error | {n} errores',
     progress: '{done} de {total}',
     // bajo la barra del lote: bytes resueltos, velocidad y lo que queda
     transferred: '{done} de {total}',
     eta: 'quedan ~{time}',
-    keepOpen: 'Mantén la app abierta hasta que termine la subida.',
     paused: 'Subidas en pausa.',
     pause: 'Pausar',
     resume: 'Reanudar',
-    // solo se enseña cuando cambia algo para el usuario (ver UploadPanel)
-    background: {
-      registered: 'Si se corta la conexión, se reintentará en segundo plano.',
-      running: 'Subiendo en segundo plano.',
-      failed: 'No hay subida en segundo plano en este navegador: mantén la app abierta.',
-    },
+    // mientras sube: un corte de red no pierde lo ya enviado
+    connection: 'Si se corta la conexión, cada archivo seguirá donde iba al volver.',
     doneTitle: 'Subida completada',
-    retryFailed: 'Reintentar fallidos',
-    cancelPending: 'Cancelar pendientes',
+    retryFailed: 'Reintentar',
+    cancel: 'Cancelar',
     clearFinished: 'Limpiar terminados',
   },
   toastDone: 'Subida completada | 1 archivo subido | {n} archivos subidos',
