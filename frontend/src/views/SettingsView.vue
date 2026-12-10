@@ -11,6 +11,7 @@ import GeneralCard from '@/components/settings/GeneralCard.vue'
 import ImmichCard from '@/components/settings/ImmichCard.vue'
 import RulesCard from '@/components/settings/RulesCard.vue'
 import SystemStatusCard from '@/components/settings/SystemStatusCard.vue'
+import ToolsCard from '@/components/settings/ToolsCard.vue'
 import { useSettingsStore } from '@/stores/settings'
 import { toastApiError } from '@/utils/apiErrors'
 
@@ -38,6 +39,8 @@ onMounted(() => {
       <ImmichCard />
       <GeneralCard />
     </template>
+
+    <ToolsCard />
 
     <AppearanceCard />
   </section>

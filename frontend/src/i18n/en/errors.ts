@@ -1,5 +1,6 @@
 export const errors = {
   generic: 'Something went wrong. Try again.',
+  maintenance_busy: 'A delete is already running. Wait for it to finish.',
   offline: 'Cannot reach the server. Check your connection and retry.',
   validation: 'Invalid value in {field}.',
   invalid_path: 'That path is not valid.',

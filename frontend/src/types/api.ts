@@ -86,6 +86,35 @@ export interface OutputDir {
   has_children: boolean
 }
 
+// ---- Mantenimiento ----
+
+// los .LRF de DJI que quedaron en la biblioteca (GET /maintenance/lrf): los
+// que están junto a su vídeo se pueden borrar sin perder nada; los sueltos
+// quizá sean lo único que queda de ese clip
+export interface LrfFolder {
+  // relativa a la biblioteca ('' = la raíz)
+  path: string
+  paired: number
+  orphans: number
+  bytes: number
+}
+
+export interface LrfScan {
+  paired: number
+  paired_bytes: number
+  orphans: { path: string; bytes: number }[]
+  orphan_bytes: number
+  // de la que más ocupa a la que menos
+  folders: LrfFolder[]
+}
+
+export interface LrfDeleteResult {
+  deleted: number
+  bytes: number
+  // rutas que no se pudieron borrar
+  failed: string[]
+}
+
 // ---- Jobs ----
 
 export type JobStatus =

@@ -94,6 +94,35 @@ export const settings = {
     // el nombre no se traduce; la versión viene de package.json en build
     version: 'Reorganizer v{version}',
   },
+  // utilidades de mantenimiento de la biblioteca (las carpetas organizadas)
+  tools: {
+    title: 'Utilidades',
+    lrf: {
+      name: 'Archivos .LRF de DJI',
+      description:
+        'Copias en baja resolución que los DJI graban junto a cada vídeo. Ya no se guardan; aquí puedes borrar las que quedaron en la biblioteca.',
+      open: 'Buscar .LRF',
+      dialogTitle: 'Archivos .LRF en la biblioteca',
+      scanning: 'Buscando en la biblioteca…',
+      none: 'No hay archivos .LRF en la biblioteca.',
+      paired: 'sin archivos junto a su vídeo | 1 junto a su vídeo | {n} junto a su vídeo',
+      pairedHint: 'Son copias del mismo clip en baja resolución: se pueden borrar sin perder nada.',
+      orphans: 'sin archivos sueltos | 1 sin su vídeo al lado | {n} sin su vídeo al lado',
+      orphansHint: 'Puede que sean lo único que queda de esos clips: solo se borran si lo marcas.',
+      includeOrphans: 'Borrar también los sueltos | Borrar también ese | Borrar también esos {n}',
+      showOrphans: 'Ver cuáles',
+      folders: 'Por carpeta',
+      root: '(raíz de la biblioteca)',
+      folderCount: '{n} .LRF',
+      delete: 'Borrar archivos | Borrar 1 archivo ({size}) | Borrar {n} archivos ({size})',
+      deleteWarning: 'Se borrarán del disco. Esto no se puede deshacer.',
+      deleteConfirm: 'Confirmar borrado',
+      deleted:
+        'Nada que borrar | Borrado 1 archivo .LRF: {size} libres | Borrados {n} archivos .LRF: {size} libres',
+      failed: 'No se pudo borrar ninguno | No se pudo borrar 1 archivo: | No se pudieron borrar {n} archivos:',
+      again: 'Volver a buscar',
+    },
+  },
   status: {
     title: 'Estado del sistema',
     version: 'Versión desplegada',
