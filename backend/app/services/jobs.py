@@ -152,6 +152,27 @@ class JobRunner:
             await self.broadcaster.broadcast(_status_event(job))
             return job
 
+    async def discard_job(self, job_id: int) -> Job:
+        """`planned` → `discarded`: el usuario vuelve atrás desde la revisión.
+        Sin esto el plan quedaba vivo hasta el siguiente create y la app lo
+        enseñaba como un trabajo en curso. 409 `job_not_planned` en el resto."""
+        async with self._lock:
+            with self.session_factory() as session:
+                job = session.get(Job, job_id)
+                if job is None or job.status != "planned":
+                    raise JobConflictError("job_not_planned")
+                job.status = "discarded"
+                job.finished_at = utcnow()
+                session.execute(
+                    update(JobItem)
+                    .where(JobItem.job_id == job.id, JobItem.status == "planned")
+                    .values(status="cancelled")
+                )
+                session.commit()
+                session.refresh(job)
+            await self.broadcaster.broadcast(_status_event(job))
+            return job
+
     async def cancel_job(self, job_id: int) -> Job:
         """Cancelación cooperativa: válida en planning|running (el task la
         aplica entre items); 409 `job_not_cancellable` en el resto."""

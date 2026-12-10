@@ -190,11 +190,28 @@ def test_cancel_only_valid_while_active(client):
     assert resp.json()["detail"] == "job_not_cancellable"
 
 
+def test_discard_drops_a_planned_job(client):
+    make_photo(get_settings().input_dir / "a.jpg")
+    job = _planned_job(client)
+    resp = client.post(f"{BASE}/{job['id']}/discard")
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "discarded"
+    assert resp.json()["finished_at"] is not None
+    items = client.get(f"{BASE}/{job['id']}/items").json()
+    assert items and all(item["status"] == "cancelled" for item in items)
+    # ya no se puede ejecutar ni descartar otra vez
+    assert client.post(f"{BASE}/{job['id']}/execute").status_code == 409
+    resp = client.post(f"{BASE}/{job['id']}/discard")
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "job_not_planned"
+
+
 def test_404s(client):
     assert client.get(f"{BASE}/999").status_code == 404
     assert client.get(f"{BASE}/999").json()["detail"] == "job_not_found"
     assert client.post(f"{BASE}/999/execute").status_code == 404
     assert client.post(f"{BASE}/999/cancel").status_code == 404
+    assert client.post(f"{BASE}/999/discard").status_code == 404
     assert client.get(f"{BASE}/999/items").status_code == 404
 
 

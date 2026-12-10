@@ -90,9 +90,11 @@ def test_state_sync_includes_active_job_and_replay(client):
     # replay: el ring ya contiene el progreso del planning
     types = [e["type"] for e in msg["data"]["events"]]
     assert "plan-progress" in types
-    assert {"type": "job-status", "data": {"job_id": job["id"], "status": "planned"}} in msg[
-        "data"
-    ]["events"]
+    # el planned lleva el total del plan (en planning aún era 0)
+    assert {
+        "type": "job-status",
+        "data": {"job_id": job["id"], "status": "planned", "total": synced["total"]},
+    } in msg["data"]["events"]
 
 
 # ── secuencia de ejecución ─────────────────────────────────────────────────

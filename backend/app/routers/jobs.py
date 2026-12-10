@@ -63,6 +63,15 @@ async def execute_job(job_id: int, request: Request) -> Job:
         raise HTTPException(status_code=409, detail=exc.slug) from exc
 
 
+@router.post("/{job_id}/discard", response_model=JobRead)
+async def discard_job(job_id: int, request: Request) -> Job:
+    _ensure_exists(request, job_id)
+    try:
+        return await _runner(request).discard_job(job_id)
+    except JobConflictError as exc:
+        raise HTTPException(status_code=409, detail=exc.slug) from exc
+
+
 @router.post("/{job_id}/cancel", status_code=202, response_model=JobRead)
 async def cancel_job(job_id: int, request: Request) -> Job:
     _ensure_exists(request, job_id)

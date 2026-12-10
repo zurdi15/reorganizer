@@ -185,4 +185,10 @@ async def _fail(session: Session, job: Job, broadcaster: Broadcaster, slug: str)
 
 
 def _status_event(job: Job) -> dict:
-    return {"type": "job-status", "data": {"job_id": job.id, "status": job.status}}
+    data: dict = {"job_id": job.id, "status": job.status}
+    # planned lleva el tamaño del plan: el cliente conoce el job desde
+    # `planning`, cuando total aún era 0, y sin esto decía «Mover 0 archivos»
+    # hasta releerlo por REST
+    if job.status == "planned":
+        data["total"] = job.total
+    return {"type": "job-status", "data": data}
