@@ -36,6 +36,8 @@ export const errors = {
   plan_failed: 'Planning failed unexpectedly.',
   input_dir_missing: 'The inbox folder is missing or inaccessible.',
   transfer_failed: 'This file could not be moved or copied.',
+  sidecar_failed: 'Moved, but its .LRF could not be discarded: it is still in the inbox.',
+  lrf_not_stored: 'DJI .LRF files are not stored: they are low-resolution copies of the video.',
   file_not_found: 'That file is no longer in the inbox.',
   thumb_unavailable: 'The thumbnail could not be generated.',
 } as const

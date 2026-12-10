@@ -12,6 +12,7 @@ import { inputThumbUrl } from '@/api/input'
 import type { JobItem } from '@/types/api'
 import type { PlanGroup } from '@/utils/planGroups'
 import { icons, type IconName } from '@/lib/icons'
+import { sidecarTags } from '@/lib/sidecars'
 
 const props = defineProps<{ group: PlanGroup }>()
 const { t } = useI18n()
@@ -68,6 +69,15 @@ const label = computed(() => props.group.subfolder || t('organize.plan.rootGroup
           <AuIcon :icon="icons[fallbackIcon(row.item)]" />
         </span>
         <span class="au-metric min-w-0 flex-1 truncate text-xs text-ink">{{ row.item.source_path }}</span>
+        <!-- su .LRF no se guarda: el clip avisa sin otra fila -->
+        <AuIcon
+          v-if="sidecarTags(row.item.sidecars)"
+          :icon="icons.paperclip"
+          size="xs"
+          :label="t('organize.sidecars.discarded', { tags: sidecarTags(row.item.sidecars) })"
+          class="shrink-0 text-ink-muted"
+          data-testid="plan-row-sidecar"
+        />
         <AuIcon :icon="icons['arrow-right']" size="xs" class="shrink-0 text-ink-faint" />
         <span class="au-metric min-w-0 flex-1 truncate text-right text-xs text-ink-muted">{{ row.relDest }}</span>
       </li>

@@ -64,6 +64,9 @@ class JobItemRead(BaseModel):
     status: str
     error: str | None
     content_hash: str | None
+    # acompañantes del vídeo (rel a input_dir; el .LRF de DJI): en move se
+    # borran de la bandeja con él, nunca se guardan
+    sidecars: list[str] | None = None
     # colisión prevista, calculada SOLO al leer items de un job `planned`
     # (sin columna en DB): el destino ya existe en disco o dos items del
     # plan comparten planned_dest; None fuera del estado planned

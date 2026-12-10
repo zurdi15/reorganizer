@@ -61,6 +61,10 @@ const paths = {
   'arrow-right': ['M4 12h16', 'M13 5l7 7-7 7'],
   // dos flechas circulares (recargar/reintentar)
   refresh: ['M20 5v4h-4', 'M19.4 9a8 8 0 1 0 .6 3'],
+  // clip: un archivo que va prendido a otro (el .LRF de un vídeo DJI)
+  paperclip: [
+    'M15.5 8v8.5a3.5 3.5 0 0 1-7 0V6a2.5 2.5 0 0 1 5 0v9.5a1 1 0 0 1-2 0V8',
+  ],
   // documento genérico: hoja con esquina doblada
   file: [
     'M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z',

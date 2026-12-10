@@ -57,6 +57,14 @@ export const organize = {
     video: 'Video',
     unknown: 'Unclassified',
   },
+  // a video's companions (the .LRF from DJI cameras): never stored
+  sidecars: {
+    with: 'with {tags}',
+    discarded: 'its {tags} is discarded',
+    heading: 'Low-resolution copy',
+    hint: 'Not stored: organizing in move mode deletes it from the inbox along with the video.',
+    deleteToo: '{names} will be deleted too.',
+  },
   sheet: {
     title: 'File',
     probing: 'Reading metadata…',

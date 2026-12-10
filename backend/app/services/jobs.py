@@ -309,6 +309,7 @@ class JobRunner:
                         item.status = "duplicate"
                         item.final_dest = item.planned_dest
                         job.done += 1
+                        await self._discard_sidecars(job, item, input_dir)
                         return
                 # contenido distinto (o tamaño distinto) → estrategia del job
                 if job.duplicate_strategy == "skip":
@@ -329,6 +330,7 @@ class JobRunner:
             item.final_dest = final.relative_to(output_dir.resolve()).as_posix()
             item.status = "done"
             job.done += 1
+            await self._discard_sidecars(job, item, input_dir)
         except PathError:
             # planned_dest/source_path corrompidos o hostiles: error del item
             item.status = "error"
@@ -339,6 +341,25 @@ class JobRunner:
             item.status = "error"
             item.error = "transfer_failed"
             job.errors += 1
+
+    async def _discard_sidecars(self, job: Job, item: JobItem, input_dir: Path) -> None:
+        """Los acompañantes del vídeo (su .LRF, una copia en baja resolución)
+        no se guardan: en move, cuando el vídeo sale de la bandeja, se borran
+        con él; en copy la bandeja no se toca. Un fallo no deshace el vídeo,
+        que ya está en su sitio: el item queda hecho con el aviso
+        `sidecar_failed`, y el acompañante sigue en la bandeja."""
+        if job.transfer_mode != "move":
+            return
+        for rel in item.sidecars or []:
+            try:
+                source = resolve_under(input_dir, rel)
+                await asyncio.to_thread(source.unlink, missing_ok=True)
+            except Exception:
+                logger.exception(
+                    "acompañante %s del item %s (job %s) no se pudo descartar",
+                    rel, item.id, job.id,
+                )
+                item.error = "sidecar_failed"
 
     async def _transfer(self, mode: str, source: Path, dest: Path) -> None:
         await asyncio.to_thread(self._transfer_sync, mode, source, dest)

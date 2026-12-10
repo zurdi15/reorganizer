@@ -42,4 +42,6 @@ export const upload = {
   toastDone: 'Upload complete | 1 file uploaded | {n} files uploaded',
   toastSkipped:
     'Files already in the inbox | 1 file was already in the inbox | {n} files were already in the inbox',
+  toastNotStored:
+    'No LRF files | 1 .LRF file left out: it is a low-resolution DJI copy | {n} .LRF files left out: they are low-resolution DJI copies',
 } as const

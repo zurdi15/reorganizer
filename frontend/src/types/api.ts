@@ -20,6 +20,9 @@ export interface InputFile {
   mtime: number
   // por extensión (barato); la clasificación real por contenido solo en planning
   kind: MediaKind
+  // nombres de sus acompañantes en la misma carpeta (el .LRF de un vídeo DJI):
+  // no salen en la bandeja como archivos propios y no se guardan
+  sidecars?: string[]
 }
 
 // página del listado del input (GET /input/files?limit=&offset=). El backend
@@ -57,6 +60,8 @@ export interface InputProbe {
   // regla que matchearía hoy con este archivo (null → fallback _unknown/).
   // El backend devuelve el objeto de la regla, no solo su id.
   matched_rule: { id: number; name: string; dest: string } | null
+  // acompañantes que se descartarán con él
+  sidecars?: string[]
 }
 
 // ---- Uploads ----
@@ -151,6 +156,9 @@ export interface JobItem {
   // slug de error i18n (errors.*), null si no falló
   error: string | null
   content_hash: string | null
+  // acompañantes del vídeo (rel al input; el .LRF de DJI): no se guardan; en
+  // modo mover se borran de la bandeja con él
+  sidecars?: string[] | null
   // colisión prevista (destino ya existe o dos items comparten planned_dest),
   // calculada por el backend SOLO mientras el job está `planned`
   collision: boolean | null

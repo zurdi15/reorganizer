@@ -147,6 +147,10 @@ function slugText(slug: string): string {
             <p v-if="item.status !== 'done'" class="text-2xs text-ink-faint">
               {{ t(`history.items.status.${item.status}`) }}
             </p>
+            <!-- hecho, con un aviso: su .LRF no se pudo descartar -->
+            <p v-if="item.error" class="text-2xs text-warning" data-testid="job-item-warning">
+              {{ slugText(item.error) }}
+            </p>
           </div>
         </li>
       </ul>

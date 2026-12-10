@@ -130,4 +130,18 @@ describe('JobItemsList', () => {
     await flushPromises()
     expect(wrapper.get('[data-testid="job-item-row"]').text()).toContain('IMG_1.jpg')
   })
+
+  it('keeps a moved video among the done rows, with a warning when its LRF could not be discarded', async () => {
+    mockedFetchJobItems.mockResolvedValue([
+      makeItem(1, { source_path: 'DJI_1.MP4', sidecars: ['DJI_1.LRF'], error: 'sidecar_failed' }),
+      makeItem(2),
+    ])
+    const wrapper = mountList()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="job-item-error"]').exists()).toBe(false)
+    const warnings = wrapper.findAll('[data-testid="job-item-warning"]')
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0].text()).toContain('sigue en la bandeja')
+  })
 })

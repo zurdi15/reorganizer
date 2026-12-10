@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import JSON, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -135,5 +135,8 @@ class JobItem(Base):
     error: Mapped[str | None] = mapped_column(String(64), default=None)
     # sha256, solo calculado si hubo colisión de destino (detección de duplicados)
     content_hash: Mapped[str | None] = mapped_column(String(64), default=None)
+    # acompañantes de este vídeo (rutas rel a input_dir, p. ej. su .LRF): no
+    # se guardan; en move se borran de la bandeja con él
+    sidecars: Mapped[list[str] | None] = mapped_column(JSON, default=None)
 
     job: Mapped[Job] = relationship(back_populates="items")

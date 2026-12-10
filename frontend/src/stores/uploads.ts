@@ -19,6 +19,7 @@ import {
   removePersistedUpload,
   type PersistedUpload,
 } from '@/lib/uploadPersistence'
+import { isNotStored } from '@/lib/sidecars'
 import { recordUploadMetric } from '@/lib/uploadMetrics'
 
 // Cola de subidas (fase 11, feature estrella). Agnóstica de vista: las
@@ -260,7 +261,12 @@ export const useUploadsStore = defineStore('uploads', () => {
   // en el móvil). El total del lote se cuenta de una para que el slab lo
   // muestre completo desde el primer instante.
   function enqueue(files: File[] | FileList) {
-    const list = Array.from(files)
+    const picked = Array.from(files)
+    // los .LRF de DJI (copias del vídeo en baja resolución) no se guardan: ni
+    // entran en la cola, así que no gastan red; se avisa de cuántos
+    const list = picked.filter((file) => !isNotStored(file.name))
+    const dropped = picked.length - list.length
+    if (dropped > 0) toast.info(i18n.global.t('upload.toastNotStored', { n: dropped }, dropped))
     if (list.length === 0) return
     beginBatchIfDrained()
     total.value += list.length

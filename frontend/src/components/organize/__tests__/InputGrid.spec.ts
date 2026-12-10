@@ -195,4 +195,14 @@ describe('InputGrid', () => {
     // el nombre JAMÁS se interpreta como HTML: ese <img src=x> no existe
     expect(document.querySelector('img[src="x"]')).toBeNull()
   })
+
+  it('marks a video that carries an LRF with a clip and the extension, also in its name', async () => {
+    const video: InputFile = { ...FILES[1], sidecars: ['DJI_0042.LRF'] }
+    const { wrapper } = await mountGrid({ files: [FILES[0], video] })
+
+    const cards = wrapper.findAll('[data-testid="input-card"]')
+    expect(cards[0].find('[data-testid="input-card-sidecar"]').exists()).toBe(false)
+    expect(cards[1].get('[data-testid="input-card-sidecar"]').text()).toBe('LRF')
+    expect(cards[1].attributes('aria-label')).toBe('DJI_0042.MP4 · Vídeo · con LRF')
+  })
 })

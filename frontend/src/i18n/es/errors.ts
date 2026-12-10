@@ -47,6 +47,9 @@ export const errors = {
   plan_failed: 'La planificación falló de forma inesperada.',
   input_dir_missing: 'La carpeta de entrada no existe o no es accesible.',
   transfer_failed: 'No se pudo mover o copiar este archivo.',
+  // el vídeo está en su sitio; su .LRF no se pudo borrar de la bandeja
+  sidecar_failed: 'Se movió, pero su .LRF no se pudo descartar: sigue en la bandeja.',
+  lrf_not_stored: 'Los .LRF de DJI no se guardan: son copias en baja resolución del vídeo.',
   // slugs de lectura de input (fase 2)
   file_not_found: 'Ese archivo ya no está en la bandeja de entrada.',
   thumb_unavailable: 'No se pudo generar la miniatura.',

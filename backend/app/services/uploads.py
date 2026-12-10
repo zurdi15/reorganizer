@@ -19,6 +19,7 @@ import aiofiles
 from fastapi import UploadFile
 
 from ..config import Settings
+from . import sidecars
 from .paths import sanitize_filename
 from .thumbs import kind_for
 
@@ -38,6 +39,11 @@ class UploadTooLargeError(Exception):
 
 class UploadNotFoundError(Exception):
     """La sesión de subida por trozos no existe (404 upload_not_found)."""
+
+
+class NotStoredError(Exception):
+    """Un archivo que Reorganizer no guarda: el .LRF de los DJI, una copia en
+    baja resolución del vídeo (ver services/sidecars) → 422 lrf_not_stored."""
 
 
 class DuplicateFilenameError(Exception):
@@ -137,6 +143,15 @@ def _load_meta(settings: Settings, upload_id: str) -> tuple[Path, dict]:
     return part, json.loads(meta.read_text())
 
 
+def check_storable(filename: str | None) -> str:
+    """El nombre saneado con el que aterrizaría en la bandeja, o
+    NotStoredError si es de lo que no se guarda (el .LRF de los DJI)."""
+    clean = sanitize_filename(filename or "")
+    if sidecars.is_sidecar_name(Path(clean)):
+        raise NotStoredError(filename)
+    return clean
+
+
 def create_session(
     filename: str,
     total_size: int,
@@ -155,7 +170,8 @@ def create_session(
     if total_size < 0 or total_size > max_bytes:
         raise UploadTooLargeError(filename)
     # se compara el nombre YA saneado: es el que aterrizaría en la bandeja
-    existing = settings.input_dir / sanitize_filename(filename or "")
+    clean = check_storable(filename)
+    existing = settings.input_dir / clean
     if strategy == "skip" and existing.exists():
         raise DuplicateFilenameError(filename)
     settings.upload_tmp_dir.mkdir(parents=True, exist_ok=True)
