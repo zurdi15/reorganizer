@@ -389,3 +389,47 @@ def test_chunk_complete_skips_when_the_name_appears_mid_upload(client, app):
     tmp = get_settings().upload_tmp_dir
     assert list(tmp.glob("*.part")) == list(tmp.glob("*.meta")) == []
     assert fake.sent == []
+
+
+# ── subidas interrumpidas ──────────────────────────────────────────────────
+
+
+def test_an_interrupted_upload_never_blocks_the_next_one(client):
+    """Una subida cortada a mitad deja sus bytes en .rg-tmp, nunca un archivo
+    con el nombre final en la bandeja: la siguiente subida de ese nombre no se
+    salta (ni con `skip`) y llega entera."""
+    sess = client.post(CHUNK, json={"filename": "VID_0001.mp4", "total_size": 10}).json()
+    assert _put_chunk(client, sess["upload_id"], 0, b"12345").status_code == 200
+    # ... y el cliente desaparece: en la bandeja no hay nada con ese nombre
+    assert client.get("/api/v1/input/files").json()["total"] == 0
+
+    again = client.post(CHUNK, json={"filename": "VID_0001.mp4", "total_size": 10})
+    assert again.status_code == 201
+    uid = again.json()["upload_id"]
+    assert _put_chunk(client, uid, 0, b"0123456789").status_code == 200
+    assert client.post(f"{CHUNK}/{uid}/complete").status_code == 201
+    assert (get_settings().input_dir / "VID_0001.mp4").read_bytes() == b"0123456789"
+
+
+def test_sessions_nobody_touched_in_a_day_are_swept(client):
+    import os
+    import time
+
+    from app.services import uploads as uploads_service
+
+    tmp = get_settings().upload_tmp_dir
+    old = client.post(CHUNK, json={"filename": "viejo.mp4", "total_size": 10}).json()["upload_id"]
+    _put_chunk(client, old, 0, b"12345")
+    fresh = client.post(CHUNK, json={"filename": "nuevo.mp4", "total_size": 10}).json()["upload_id"]
+    _put_chunk(client, fresh, 0, b"12345")
+    day_ago = time.time() - uploads_service.STALE_SESSION_SECONDS - 60
+    for suffix in (".part", ".meta"):
+        os.utime(tmp / f"{old}{suffix}", (day_ago, day_ago))
+
+    # abrir otra sesión barre las abandonadas
+    client.post(CHUNK, json={"filename": "otro.mp4", "total_size": 3})
+    assert not (tmp / f"{old}.part").exists()
+    assert not (tmp / f"{old}.meta").exists()
+    # el cliente que vuelva tarde recibe 404 y abre otra; la reciente sigue
+    assert client.get(f"{CHUNK}/{old}").status_code == 404
+    assert client.get(f"{CHUNK}/{fresh}").json()["received"] == 5

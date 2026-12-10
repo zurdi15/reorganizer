@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -27,6 +28,12 @@ logger = logging.getLogger(__name__)
 
 # streaming por chunks de 1 MiB (mismo tamaño que turtletrips/files.py)
 CHUNK_SIZE = 1024 * 1024
+
+# una sesión por trozos que nadie toca en un día es de un cliente que no va a
+# volver (app desinstalada, datos del navegador borrados): sus bytes a medias
+# se barren al abrir otra sesión, sin esperar al próximo reinicio. Si aun así
+# vuelve, su GET de reanudación recibe 404 y el cliente abre otra.
+STALE_SESSION_SECONDS = 24 * 60 * 60
 
 # serializa resolver-colisión + os.replace: dos subidas simultáneas con el
 # mismo nombre jamás deben elegir el mismo destino (os.replace pisa en silencio)
@@ -119,6 +126,32 @@ def clean_stale_parts(settings: Settings) -> None:
             logger.warning("no se pudo borrar el huérfano %s: %s", stale, exc)
 
 
+def sweep_stale_sessions(settings: Settings, now: float | None = None) -> int:
+    """Borra las sesiones (`.part` + `.meta`) que nadie ha tocado en
+    STALE_SESSION_SECONDS. Cuenta la última escritura de cualquiera de los
+    dos: cada trozo que llega refresca el `.part`. Nunca lanza."""
+    tmp_dir = settings.upload_tmp_dir
+    now = time.time() if now is None else now
+    swept = 0
+    try:
+        stems = {path.stem for path in (*tmp_dir.glob("*.part"), *tmp_dir.glob("*.meta"))}
+    except OSError:
+        return 0
+    for stem in stems:
+        files = [tmp_dir / f"{stem}.part", tmp_dir / f"{stem}.meta"]
+        try:
+            touched = max(path.stat().st_mtime for path in files if path.exists())
+        except (OSError, ValueError):
+            continue
+        if now - touched < STALE_SESSION_SECONDS:
+            continue
+        for path in files:
+            path.unlink(missing_ok=True)
+        swept += 1
+        logger.info("sesión de subida abandonada, borrada: %s", stem)
+    return swept
+
+
 # ── subida por trozos, reanudable ────────────────────────────────────────────
 # Sesión = <upload_id>.part (datos, se rellena por append) + <upload_id>.meta
 # (JSON {original_name, total_size}). `received` = tamaño del .part en disco, así
@@ -171,6 +204,7 @@ def create_session(
         raise UploadTooLargeError(filename)
     # se compara el nombre YA saneado: es el que aterrizaría en la bandeja
     clean = check_storable(filename)
+    sweep_stale_sessions(settings)
     existing = settings.input_dir / clean
     if strategy == "skip" and existing.exists():
         raise DuplicateFilenameError(filename)
