@@ -136,6 +136,47 @@ describe('api/uploads (chunked)', () => {
     expect(onMetrics).toHaveBeenCalledWith(expect.objectContaining({ chunkErrors: 1 }))
   })
 
+  it('rides out a server restart: retries a chunk through 503/502 and finishes', async () => {
+    vi.useFakeTimers()
+    try {
+      const onMetrics = vi.fn()
+      const { promise } = uploadFile(file, { onMetrics })
+      await vi.advanceTimersByTimeAsync(0)
+      lastXhr().respond(201, JSON.stringify({ upload_id: 'U1', received: 0, total_size: 3 }))
+
+      // el pod se está reemplazando: Traefik no tiene backend
+      await vi.advanceTimersByTimeAsync(0)
+      lastXhr().respond(503, 'no available server')
+      await vi.advanceTimersByTimeAsync(500)
+      lastXhr().respond(502, '<html>Bad Gateway</html>')
+      await vi.advanceTimersByTimeAsync(1000)
+
+      const retryXhr = lastXhr()
+      expect(MockXHR.instances.filter((x) => x.method === 'PUT')).toHaveLength(3)
+      expect(retryXhr.headers['X-Chunk-Offset']).toBe('0')
+      retryXhr.respond(200, JSON.stringify({ received: 3 }))
+
+      await vi.advanceTimersByTimeAsync(0)
+      lastXhr().respond(201, JSON.stringify(RESULT))
+      await expect(promise).resolves.toEqual([RESULT])
+      expect(onMetrics).toHaveBeenCalledWith(expect.objectContaining({ retries: 2 }))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not retry a chunk the server rejects with a real 500', async () => {
+    const { promise } = uploadFile(file)
+    await flush()
+    lastXhr().respond(201, JSON.stringify({ upload_id: 'U1', received: 0, total_size: 3 }))
+    await flush()
+    lastXhr().respond(500, JSON.stringify({ detail: 'internal_error' }))
+    const error = await promise.catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(500)
+    expect(MockXHR.instances.filter((x) => x.method === 'PUT')).toHaveLength(1)
+  })
+
   it('resumes an existing session via GET instead of re-opening', async () => {
     const { promise } = uploadFile(file, { resume: { uploadId: 'OLD' } })
     await flush()

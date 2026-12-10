@@ -17,9 +17,10 @@ const BASE = '/api/v1'
 // 8 MiB: suficientemente grande para saturar el enlace, suficientemente
 // pequeño para reintentar barato y no chocar con límites del proxy
 export const CHUNK_SIZE = 8 * 1024 * 1024
-// reintentos por trozo ante fallo de red antes de rendir el item (que queda
-// reintentar-able y reanudable)
-const CHUNK_RETRIES = 4
+// reintentos por trozo ante un fallo pasajero antes de rendir el item (que
+// queda reintentar-able y reanudable). Esperas de 0,5 s a 16 s: ~30 s en total,
+// lo bastante para cruzar un despliegue que reemplaza el pod (~10 s)
+const CHUNK_RETRIES = 6
 const RETRY_BASE_MS = 500
 
 // abort() dispara onabort, que rechaza con esta clase — el store la distingue
@@ -68,6 +69,16 @@ class ChunkError extends Error {
   constructor(public info: ChunkErrorShape) {
     super(info.slug)
   }
+}
+
+// 502/503/504: el proxy no tiene a quién pasar la petición, que es lo que se ve
+// mientras un despliegue reemplaza el pod. La sesión sobrevive en disco al
+// reinicio, así que se reintenta como un corte de red en vez de rendirse.
+const GATEWAY_STATUSES = new Set([502, 503, 504])
+
+function isTransient(err: unknown): boolean {
+  if (err instanceof OfflineError) return true
+  return err instanceof ChunkError && GATEWAY_STATUSES.has(err.info.status)
 }
 
 // detail del backend: string ("file_too_large") o objeto ({slug, received}) en
@@ -214,20 +225,16 @@ export function uploadFile(
         })
       } catch (err) {
         if (err instanceof UploadAbortError) throw err
-        if (err instanceof ChunkError) {
-          chunkErrors++
-          emitMetrics(offset)
-          throw err
-        }
-        // fallo de red transitorio: backoff y reintento del mismo offset
-        if (err instanceof OfflineError && attempt < CHUNK_RETRIES) {
+        // fallo pasajero (red o servidor reiniciándose): backoff y reintento del
+        // mismo offset
+        if (isTransient(err) && attempt < CHUNK_RETRIES) {
           chunkErrors++
           retries++
           emitMetrics(offset)
           await sleep(RETRY_BASE_MS * 2 ** attempt)
           continue
         }
-        if (err instanceof OfflineError) {
+        if (err instanceof ChunkError || err instanceof OfflineError) {
           chunkErrors++
           emitMetrics(offset)
         }
