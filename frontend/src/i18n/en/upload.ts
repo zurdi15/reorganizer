@@ -9,7 +9,9 @@ export const upload = {
     canceled: 'Canceled',
     skipped: 'Already in the inbox',
     localDuplicate: 'Duplicate selection',
-    metrics: '{speed} MB/s · {seconds} s · no retries | {speed} MB/s · {seconds} s · 1 retry | {speed} MB/s · {seconds} s · {n} retries',
+    // speed and time on one line, retries on the next: nothing is cut on a phone
+    speed: '{speed} MB/s · {seconds} s',
+    retries: 'no retries | 1 retry | {n} retries',
     show: 'Show files',
   },
   summary: {

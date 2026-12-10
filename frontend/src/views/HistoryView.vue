@@ -75,33 +75,35 @@ function onEmptyAction() {
 
 <template>
   <section>
-    <header class="mb-4 flex items-center justify-between gap-2">
-      <h1 class="font-display font-semibold uppercase tracking-wider text-lg">
-        {{ t('history.title') }}
-      </h1>
+    <!-- sin título visible: la sección ya la marca la navegación; el h1 queda
+         para lectores de pantalla y Actualizar se une a los filtros -->
+    <h1 class="sr-only">
+      {{ t('history.title') }}
+    </h1>
+    <div class="mb-4 flex flex-wrap gap-2">
+      <AuField :label="t('history.filters.search')" hide-label class="min-w-0 basis-full sm:flex-1 sm:basis-0">
+        <AuInput v-model="query" type="search" clearable :placeholder="t('history.filters.search')" data-testid="history-search" />
+      </AuField>
+      <AuSelect v-model="statusFilter" :items="statusOptions" :label="t('history.filters.status')" class="min-w-0 flex-1 sm:w-48 sm:flex-none" />
       <!-- cargando, el spinner ocupa el sitio del icono: el botón no cambia
-           de tamaño ni de forma -->
+           de tamaño ni de forma. Estirado al alto de la fila: el de los
+           campos, algo mayor que el de un botón -->
       <AuButton
         :icon="icons.refresh"
         :loading="jobs.historyLoading"
         :aria-label="t('history.refresh')"
+        class="h-auto self-stretch pointer-coarse:h-auto"
         data-testid="history-refresh"
         @click="load"
       >
         <span class="hidden sm:inline">{{ t('history.refresh') }}</span>
       </AuButton>
-    </header>
-    <div class="mb-4 grid gap-2 sm:grid-cols-[1fr_12rem]">
-      <AuField :label="t('history.filters.search')" hide-label>
-        <AuInput v-model="query" type="search" clearable :placeholder="t('history.filters.search')" data-testid="history-search" />
-      </AuField>
-      <AuSelect v-model="statusFilter" :items="statusOptions" :label="t('history.filters.status')" />
     </div>
 
     <RouterLink
       v-if="jobs.activeJob"
       :to="{ name: 'organize' }"
-      class="rg-press mb-4 flex min-h-10 items-center gap-2 rounded-ctl border border-accent-2/40 bg-accent-2/10 px-3 py-2 text-sm text-accent-2"
+      class="au-press mb-4 flex min-h-10 items-center gap-2 rounded-ctl border border-accent-2/40 bg-accent-2/10 px-3 py-2 text-sm text-accent-2"
       data-testid="history-active-banner"
     >
       <AuIcon :icon="icons.clock" class="shrink-0" />

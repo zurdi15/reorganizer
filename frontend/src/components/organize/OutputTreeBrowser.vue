@@ -184,7 +184,7 @@ function descend(name: string) {
           <li v-for="dir in matches" :key="dir.name">
             <button
               type="button"
-              class="rg-press flex min-h-10 w-full items-center gap-2.5 px-3 py-2.5 text-left hover:bg-accent/10"
+              class="au-press flex min-h-10 w-full items-center gap-2.5 px-3 py-2.5 text-left hover:bg-accent/10"
               :aria-label="t('organize.tree.open', { name: dir.name })"
               data-testid="dest-folder"
               @click="descend(dir.name)"
@@ -226,7 +226,7 @@ function descend(name: string) {
       <button
         v-if="isNewName"
         type="button"
-        class="rg-press mt-1 flex min-h-10 w-full items-center gap-2.5 rounded-ctl border border-accent bg-accent/10 px-3 py-2.5 text-left"
+        class="au-press mt-1 flex min-h-10 w-full items-center gap-2.5 rounded-ctl border border-accent bg-accent/10 px-3 py-2.5 text-left"
         data-testid="dest-create"
         @click="commitQuery"
       >

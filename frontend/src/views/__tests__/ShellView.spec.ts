@@ -81,25 +81,29 @@ describe('ShellView', () => {
     expect(rail.findAll('a[aria-current="page"]')).toHaveLength(1)
   })
 
-  it('puts the amber pill behind the active icon in the mobile bottom nav on the current route', async () => {
+  // la píldora es UNA para toda la barra y viaja al item activo: su
+  // desplazamiento es la posición del item (100% = un item)
+  it('moves the pill of the mobile bottom nav to the item of the current route', async () => {
     const wrapper = await mountApp()
     const bottom = wrapper.get('[data-testid="bottom-nav"]')
+    const shift = () =>
+      (bottom.get('[data-au-bottom-nav-indicator]').element as HTMLElement).style.getPropertyValue('--au-nav-shift')
 
     const activeLink = bottom.get('a[aria-current="page"]')
     expect(activeLink.text()).toContain('Organizar')
-    expect(activeLink.get('[data-testid="bottom-nav-pill"]').classes()).toContain('bg-accent/15')
+    expect(shift()).toBe('0%')
 
     await router.push({ name: 'history' })
     await nextTick()
     const nowActive = bottom.get('a[aria-current="page"]')
     expect(nowActive.text()).toContain('Historial')
-    expect(nowActive.get('[data-testid="bottom-nav-pill"]').classes()).toContain('bg-accent/15')
+    expect(shift()).toBe('100%')
   })
 
   it('shows the uploads badge on the Organize item (rail n/total + mobile dot) while uploads are active (uploads store contract)', async () => {
     const wrapper = await mountApp()
     expect(wrapper.find('[data-testid="upload-badge-rail"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="upload-badge-mobile"]').exists()).toBe(false)
+    expect(wrapper.find('[data-au-bottom-nav-badge]').exists()).toBe(false)
 
     const uploads = useUploadsStore()
     uploads.active = true
@@ -110,7 +114,8 @@ describe('ShellView', () => {
     const badge = wrapper.get('[data-testid="upload-badge-rail"]')
     expect(badge.text()).toBe('3/12')
     expect(badge.element.closest('a')?.textContent).toContain('Organizar')
-    expect(wrapper.find('[data-testid="upload-badge-mobile"]').exists()).toBe(true)
+    const dot = wrapper.get('[data-testid="bottom-nav"] [data-au-bottom-nav-badge]')
+    expect(dot.element.closest('a')?.textContent).toContain('Organizar, subidas en curso')
   })
 
   it('shows the active-job band away from Organize while a job runs, and taps through to it (jobs store contract)', async () => {

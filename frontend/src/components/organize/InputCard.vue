@@ -47,7 +47,7 @@ const label = computed(() => `${props.file.name} · ${t(`organize.kinds.${props.
 <template>
   <button
     type="button"
-    class="rg-cv-card rg-press relative aspect-square w-full overflow-hidden rounded-ctl border border-line bg-surface"
+    class="rg-cv-card au-press relative aspect-square w-full overflow-hidden rounded-ctl border border-line bg-surface"
     :aria-label="label"
     data-testid="input-card"
     @click="emit('open')"

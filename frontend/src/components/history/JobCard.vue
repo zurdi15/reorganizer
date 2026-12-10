@@ -6,14 +6,14 @@
 // en TODO job sin importar su estado: los fallos se quedan en el input por
 // diseño, así que re-ejecutar = organizar de nuevo (contrato con la vista
 // Organizar: query param `dest`, nada más).
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AuButton, AuChip, AuIcon } from 'audhumla'
+import { AuButton, AuChip, AuCollapse, AuIcon, AuMarquee } from 'audhumla'
 
 import JobItemsList from './JobItemsList.vue'
 import type { JobRead, JobStatus } from '@/types/api'
-import { formatRelativeDate, middleTruncate } from '@/utils/format'
+import { formatRelativeDate } from '@/utils/format'
 import { icons, type IconName } from '@/lib/icons'
 import { BADGE_TONES } from '@/lib/tones'
 
@@ -22,13 +22,17 @@ const props = defineProps<{ job: JobRead }>()
 const { t, te, locale } = useI18n()
 const router = useRouter()
 
-// acordeón perezoso: los items se piden en la PRIMERA expansión y el panel
-// queda montado (v-show) para que replegar/expandir no re-descargue nada
+// acordeón perezoso (AuCollapse, de Audhumla): se despliega y se repliega
+// animado; los items se piden en la PRIMERA expansión y el panel queda
+// montado para que replegar/expandir no re-descargue nada
 const expanded = ref(false)
-const everExpanded = ref(false)
+const panelId = useId()
+// el panel no existe hasta la primera expansión: aria-controls solo apunta
+// a él desde entonces
+const opened = ref(false)
 function toggle() {
   expanded.value = !expanded.value
-  if (expanded.value) everExpanded.value = true
+  if (expanded.value) opened.value = true
 }
 
 interface PillSpec {
@@ -84,9 +88,6 @@ const dateTitle = computed(() => {
   return Number.isNaN(date.getTime()) ? undefined : date.toLocaleString(locale.value)
 })
 
-// truncado por el medio: el final de la ruta (el álbum) es lo distintivo
-const destShort = computed(() => middleTruncate(props.job.dest_path, 44))
-
 // slug fatal del job (jobs `failed` — no confundir con el CONTADOR
 // `errors`): resuelto contra errors.* con fallback al slug crudo, mismo
 // criterio que los errores por item
@@ -107,8 +108,9 @@ function repeat() {
   <article class="overflow-hidden rounded-card border border-line bg-surface shadow-raised" data-testid="job-card">
     <button
       type="button"
-      class="rg-press block w-full min-h-10 p-4 text-left"
+      class="au-press block w-full min-h-10 p-4 text-left"
       :aria-expanded="expanded ? 'true' : 'false'"
+      :aria-controls="opened ? panelId : undefined"
       data-testid="job-card-toggle"
       @click="toggle"
     >
@@ -138,11 +140,15 @@ function repeat() {
         />
       </span>
 
-      <!-- ruta en mono, truncada por el medio, completa en el title; SIEMPRE
-           nodo de texto (anti-XSS) -->
-      <span class="au-metric mt-2 block text-sm text-ink" :title="job.dest_path" data-testid="job-dest">
-        {{ destShort }}
-      </span>
+      <!-- ruta en mono, COMPLETA en una línea: si no cabe, se desplaza en
+           bucle (AuMarquee) en vez de truncarse o partirse; SIEMPRE nodo de
+           texto (anti-XSS) -->
+      <AuMarquee
+        class="au-metric mt-2 text-sm text-ink"
+        :text="job.dest_path"
+        :title="job.dest_path"
+        data-testid="job-dest"
+      />
 
       <!-- contadores desde los campos planos del JobRead del backend
            (done/errors/skipped); los que están a cero no aportan y se
@@ -173,7 +179,7 @@ function repeat() {
       </span>
     </button>
 
-    <div v-if="everExpanded" v-show="expanded" class="border-t border-line px-4 pb-4 pt-3">
+    <AuCollapse :id="panelId" :open="expanded" class="border-t border-line px-4 pb-4 pt-3" data-testid="job-card-panel">
       <p
         v-if="fatalError"
         class="mb-3 flex items-center gap-2 text-sm text-danger"
@@ -189,6 +195,6 @@ function repeat() {
       </AuButton>
 
       <JobItemsList :job-id="job.id" class="mt-3" />
-    </div>
+    </AuCollapse>
   </article>
 </template>

@@ -54,11 +54,11 @@ describe('SuggestionChips', () => {
     vi.unstubAllGlobals()
   })
 
-  it('is a horizontal scroller opted out of the shell swipe (data-no-swipe + no-scrollbar)', () => {
+  it('is a horizontal scroller opted out of the shell swipe (data-no-swipe + au-no-scrollbar)', () => {
     const { wrapper } = mountChips()
     const scroller = wrapper.get('[data-testid="suggestion-chips"]')
     expect(scroller.attributes('data-no-swipe')).toBeDefined()
-    expect(scroller.classes()).toContain('no-scrollbar')
+    expect(scroller.classes()).toContain('au-no-scrollbar')
     expect(scroller.classes()).toContain('overflow-x-auto')
   })
 

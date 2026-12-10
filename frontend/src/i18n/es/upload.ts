@@ -12,7 +12,10 @@ export const upload = {
     skipped: 'Ya estaba en la bandeja',
     localDuplicate: 'Selección duplicada',
     // métricas de una subida terminada: velocidad, duración y reintentos
-    metrics: '{speed} MB/s · {seconds} s · sin reintentos | {speed} MB/s · {seconds} s · 1 reintento | {speed} MB/s · {seconds} s · {n} reintentos',
+    // velocidad y tiempo en una línea, reintentos en la siguiente: en el
+    // móvil no se corta nada
+    speed: '{speed} MB/s · {seconds} s',
+    retries: 'sin reintentos | 1 reintento | {n} reintentos',
     show: 'Ver archivos',
   },
   summary: {

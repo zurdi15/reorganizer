@@ -20,18 +20,6 @@ export function formatBytes(bytes: number): string {
   return `${text} ${unit}`
 }
 
-// truncado POR EL MEDIO para nombres de archivo: el FINAL del nombre es lo
-// que distingue IMG_2024 (1).jpg de IMG_2024 (2).jpg — text-overflow del CSS
-// solo trunca por el final, así que se hace en JS con un único "…". El
-// cabezal se lleva el carácter impar: el inicio del nombre orienta más.
-export function middleTruncate(text: string, max = 34): string {
-  if (text.length <= max) return text
-  const keep = Math.max(0, max - 1)
-  const head = Math.ceil(keep / 2)
-  const tail = keep - head
-  return `${text.slice(0, head)}…${text.slice(text.length - tail)}`
-}
-
 // fecha → relativo corto ("hace 3 min", "ayer") con Intl.RelativeTimeFormat;
 // más de una semana → fecha absoluta local (el relativo pierde utilidad).
 // `now` inyectable para tests deterministas.

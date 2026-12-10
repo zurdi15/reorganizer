@@ -1,20 +1,21 @@
 <script setup lang="ts">
 // Fila de la cola de subida: miniatura 56px (objectURL para imágenes; icono
 // para vídeo/otros — sin extracción de frames en cliente), nombre mono
-// truncado POR EL MEDIO (el final del nombre es lo que distingue los
-// sufijos numerados), tamaño humano, progreso por bytes y acciones SIEMPRE
-// visibles con diana ≥40px — nada solo-hover: esto se usa con el pulgar.
+// COMPLETO, tamaño humano, progreso por bytes y acciones SIEMPRE visibles con
+// diana ≥40px — nada solo-hover: esto se usa con el pulgar.
 //
-// ALTO FIJO (ROW_HEIGHT_PX, borde incluido): la lista se virtualiza y la
-// ventana se calcula con aritmética de filas, así que una fila más alta que
-// otra desalinearía el scroll. Por eso cada línea de texto va truncada a una
-// sola: el nombre por el medio, el mensaje de estado con ellipsis.
+// NADA SE TRUNCA: en un móvil el nombre parte en las líneas que haga falta y
+// cada dato va en su propia línea debajo (tamaño; velocidad, duración y
+// reintentos; cancelado/saltado; el error entero). La fila mide lo que mida:
+// la lista virtualizada mide cada fila al pintarla (useVirtualRows, de
+// Audhumla). El nombre lo parte AuBreakText: tras _ - . y, si ni así cabe,
+// por donde haga falta.
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuIcon, AuIconButton, AuProgress } from 'audhumla'
+import { AuBreakText, AuIcon, AuIconButton, AuProgress } from 'audhumla'
 
 import type { UploadItem } from '@/stores/uploads'
-import { formatBytes, middleTruncate } from '@/utils/format'
+import { formatBytes } from '@/utils/format'
 import { icons } from '@/lib/icons'
 
 const props = defineProps<{ item: UploadItem }>()
@@ -36,7 +37,6 @@ onBeforeUnmount(() => {
 // (ya no hay aviso de "archivo grande": la subida por trozos reanudable hace
 // que los archivos de varios GB suban de forma fiable — el tamaño se muestra
 // como en cualquier archivo)
-const shownName = computed(() => middleTruncate(props.item.name, 34))
 
 const errorText = computed(() => {
   const slug = props.item.errorSlug
@@ -47,12 +47,12 @@ const errorText = computed(() => {
 
 <template>
   <li
-    class="flex h-18 items-center gap-3 border-b border-line last:border-b-0"
+    class="flex items-center gap-3 border-b border-line py-2 last:border-b-0"
     :data-status="item.status"
   >
     <!-- miniatura 56px: imagen real solo si hay objectURL (kind image) -->
     <div
-      class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-ctl border border-line bg-surface"
+      class="flex size-14 shrink-0 items-center justify-center self-start overflow-hidden rounded-ctl border border-line bg-surface"
     >
       <img
         v-if="objectUrl"
@@ -72,46 +72,42 @@ const errorText = computed(() => {
       />
     </div>
 
-    <div class="min-w-0 flex-1">
-      <!-- title con el nombre COMPLETO: el truncado es solo visual -->
-      <p class="au-metric truncate text-sm text-ink" :title="item.name" data-testid="item-name">
-        {{ shownName }}
-      </p>
-      <div class="mt-0.5 flex items-center gap-2 text-xs text-ink-muted">
-        <span class="au-metric shrink-0">{{ formatBytes(item.size) }}</span>
-        <span
-          v-if="item.metrics && (item.status === 'done' || item.status === 'error')"
-          class="truncate text-ink-faint"
-          data-testid="item-metrics"
-        >
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <!-- el nombre entero: los de cámara no tienen espacios -->
+      <AuBreakText as="p" class="au-metric text-sm text-ink" :text="item.name" data-testid="item-name" />
+      <p class="au-metric text-xs text-ink-muted">{{ formatBytes(item.size) }}</p>
+      <div
+        v-if="item.metrics && (item.status === 'done' || item.status === 'error')"
+        class="text-xs text-ink-faint"
+        data-testid="item-metrics"
+      >
+        <p class="au-metric">
           {{
-            t('upload.queue.metrics', {
+            t('upload.queue.speed', {
               speed: (item.metrics.speedBps / 1024 / 1024).toFixed(1),
               seconds: (item.metrics.durationMs / 1000).toFixed(1),
-              n: item.metrics.retries,
-            }, item.metrics.retries)
+            })
           }}
-        </span>
-        <span v-if="item.status === 'canceled'" class="truncate text-ink-faint" data-testid="item-canceled">
-          {{ t('upload.queue.canceled') }}
-        </span>
-        <!-- saltado: no se subió porque ese nombre ya estaba en la bandeja
-             (ajuste de duplicados de subida) — informativo, no un error -->
-        <span v-else-if="item.status === 'skipped'" class="truncate text-ink-faint" data-testid="item-skipped">
-          {{ item.localDuplicate ? t('upload.queue.localDuplicate') : t('upload.queue.skipped') }}
-        </span>
+        </p>
+        <p>{{ t('upload.queue.retries', { n: item.metrics.retries }, item.metrics.retries) }}</p>
       </div>
+      <p v-if="item.status === 'canceled'" class="text-xs text-ink-faint" data-testid="item-canceled">
+        {{ t('upload.queue.canceled') }}
+      </p>
+      <!-- saltado: no se subió porque ese nombre ya estaba en la bandeja
+           (ajuste de duplicados de subida) — informativo, no un error -->
+      <p v-else-if="item.status === 'skipped'" class="text-xs text-ink-faint" data-testid="item-skipped">
+        {{ item.localDuplicate ? t('upload.queue.localDuplicate') : t('upload.queue.skipped') }}
+      </p>
       <AuProgress
         v-if="item.status === 'uploading'"
-        class="mt-1.5"
+        class="mt-1"
         :value="item.progress * 100"
         :label="item.name"
       />
-      <!-- una línea (el alto de la fila es fijo); el texto completo en title -->
       <p
         v-else-if="item.status === 'error'"
-        class="mt-0.5 truncate text-xs text-danger"
-        :title="errorText"
+        class="text-xs text-danger"
         data-testid="item-error"
       >
         {{ errorText }}

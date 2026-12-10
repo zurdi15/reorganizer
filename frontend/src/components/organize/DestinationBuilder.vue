@@ -25,7 +25,7 @@ const organize = useOrganizeStore()
     <div class="flex flex-wrap items-center gap-1.5" data-testid="dest-chips">
       <button
         type="button"
-        class="rg-press inline-flex min-h-10 items-center rounded-ctl border border-line bg-canvas px-2.5 text-ink-faint hover:border-line-strong hover:text-ink"
+        class="au-press inline-flex min-h-10 items-center rounded-ctl border border-line bg-canvas px-2.5 text-ink-faint hover:border-line-strong hover:text-ink"
         :aria-label="t('organize.tree.root')"
         :title="t('organize.tree.root')"
         data-testid="dest-root"
@@ -37,7 +37,7 @@ const organize = useOrganizeStore()
         <span class="text-ink-faint" aria-hidden="true">/</span>
         <button
           type="button"
-          class="rg-press au-metric inline-flex min-h-10 items-center gap-1.5 rounded-ctl border border-line bg-canvas px-2.5 text-sm text-ink hover:border-danger hover:text-danger"
+          class="au-press au-metric inline-flex min-h-10 items-center gap-1.5 rounded-ctl border border-line bg-canvas px-2.5 text-sm text-ink hover:border-danger hover:text-danger"
           :aria-label="t('organize.builder.removeSegment', { segment })"
           data-testid="dest-chip"
           @click="organize.removeSegment(i)"
@@ -49,7 +49,7 @@ const organize = useOrganizeStore()
       <button
         v-if="organize.destSegments.length > 0"
         type="button"
-        class="rg-press au-metric inline-flex min-h-10 items-center rounded-ctl border border-line bg-canvas px-2.5 text-sm text-ink-muted hover:border-line-strong hover:text-ink"
+        class="au-press au-metric inline-flex min-h-10 items-center rounded-ctl border border-line bg-canvas px-2.5 text-sm text-ink-muted hover:border-line-strong hover:text-ink"
         :aria-label="t('organize.builder.up')"
         data-testid="dest-up"
         @click="organize.removeLastSegment()"

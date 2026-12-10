@@ -9,14 +9,16 @@
 //   - desktop (≥sm): RAIL VERTICAL a la izquierda (patrón Lightroom/gestor de
 //     medios) — marca arriba, filas ancho completo, la fila activa marcada
 //     con filo ámbar + relleno bg-surface-raised + texto ámbar (NO subrayado).
-//   - móvil (<sm): barra inferior plana de items iguales; el activo lleva un
-//     lozenge ámbar detrás del icono (NO slab elevado, NO barra deslizante).
+//   - móvil (<sm): AuBottomNav, barra inferior de items iguales; una píldora
+//     ámbar viaja detrás del icono activo al cambiar de sección. Publica su
+//     alto medido como --au-dock-bottom (la barra de acciones se pega justo
+//     encima, sin rendija).
 //   - subidas en curso: badge ámbar discreto en el item Organizar, donde
 //     viven (n/total en el rail, punto en la barra inferior).
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
-import { AuIcon } from 'audhumla'
+import { RouterLink, useRoute } from 'vue-router'
+import { AuBottomNav, AuIcon, type AuBottomNavItem } from 'audhumla'
 
 import ActiveJobBand from '@/components/shell/ActiveJobBand.vue'
 import { useUploadsStore } from '@/stores/uploads'
@@ -33,7 +35,21 @@ const items: { name: string; label: string; icon: IconName }[] = [
 const route = useRoute()
 const uploads = useUploadsStore()
 // locale vivo solo para el hint sutil del pie del rail (ES/EN)
-const { locale } = useI18n()
+const { locale, t } = useI18n()
+
+// los mismos items para la barra inferior; el punto ámbar de subidas en curso
+// va en Organizar, visible desde cualquier sección
+const bottomItems = computed<AuBottomNavItem[]>(() =>
+  items.map((item) => ({
+    value: item.name,
+    label: t(item.label),
+    icon: icons[item.icon],
+    to: { name: item.name },
+    badge: item.name === 'organize' && uploads.active ? true : undefined,
+    badgeLabel: item.name === 'organize' ? t('shell.uploadsActiveLabel') : undefined,
+  })),
+)
+const activeSection = computed(() => (typeof route.name === 'string' ? route.name : undefined))
 
 // <main> es el ÚNICO scroller de la app y las vistas fluyen. El reset de
 // scroll al cambiar de sección se hace aquí, explícito, sobre el PATH.
@@ -136,54 +152,24 @@ watch(() => route.path, () => {
       >
         <!-- wrapper de FLUJO — columna centrada, al menos tan alta como el
              scroller para que la barra de acciones de un paso corto quede al
-             pie. rg-content-end reserva el hueco de la barra inferior fija
+             pie. au-dock-pb reserva el hueco de la barra inferior fija
              (--au-dock-bottom) más un respiro, salvo si la vista termina en
              una AuActionBar: ahí el respiro haría que la barra pegada saltase
              al llegar al final del scroll. -->
-        <div class="rg-content-end mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 pt-4">
+        <div class="au-dock-pb mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 pt-4">
           <RouterView />
         </div>
       </main>
     </div>
 
-    <!-- BARRA INFERIOR (móvil): 4 items iguales, plana. Oculta en desktop. -->
-    <nav
-      class="fixed inset-x-0 bottom-0 z-nav border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden"
-      :aria-label="$t('shell.nav.label')"
+    <!-- BARRA INFERIOR (móvil). Oculta en desktop: ahí el dock vuelve a 0 -->
+    <AuBottomNav
+      class="sm:hidden"
+      :items="bottomItems"
+      :active="activeSection"
+      :as="RouterLink"
+      :label="$t('shell.nav.label')"
       data-testid="bottom-nav"
-    >
-      <!-- alto fijo: es el que declara --rg-nav-height (styles/main.css) -->
-      <ul class="flex h-16">
-        <li v-for="item in items" :key="item.name" class="flex-1">
-          <RouterLink
-            :to="{ name: item.name }"
-            class="flex flex-col items-center gap-1 pt-2 pb-1.5"
-          >
-            <!-- lozenge ámbar detrás del icono activo (reemplaza el slab
-                 elevado y la barra deslizante): plano, sin glow. Todos los
-                 items iguales, Subir incluido. -->
-            <span
-              class="relative flex h-8 w-12 items-center justify-center rounded-pill transition-colors"
-              :class="route.name === item.name ? 'bg-accent/15 text-accent' : 'text-ink-faint'"
-              data-testid="bottom-nav-pill"
-            >
-              <AuIcon :icon="icons[item.icon]" size="lg" />
-              <!-- punto ámbar de subidas en curso: visible desde cualquier
-                   sección (equivalente móvil del badge n/total del rail) -->
-              <span
-                v-if="item.name === 'organize' && uploads.active"
-                class="absolute top-0.5 right-2.5 h-2 w-2 rounded-pill bg-accent ring-2 ring-surface"
-                data-testid="upload-badge-mobile"
-                aria-hidden="true"
-              />
-            </span>
-            <span
-              class="text-2xs tracking-wide"
-              :class="route.name === item.name ? 'text-accent' : 'text-ink-faint'"
-            >{{ $t(item.label) }}</span>
-          </RouterLink>
-        </li>
-      </ul>
-    </nav>
+    />
   </div>
 </template>

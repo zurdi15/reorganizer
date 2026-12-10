@@ -6,12 +6,11 @@
 // atributos vía binding (anti-XSS), jamás HTML.
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuButton, AuIcon, AuSpinner } from 'audhumla'
+import { AuButton, AuIcon, AuMarquee, AuSpinner } from 'audhumla'
 
 import { useJobsStore } from '@/stores/jobs'
 import type { JobItem, JobItemStatus } from '@/types/api'
 import { toastApiError } from '@/utils/apiErrors'
-import { middleTruncate } from '@/utils/format'
 import { icons, type IconName } from '@/lib/icons'
 
 const PAGE_SIZE = 50
@@ -113,10 +112,10 @@ function slugText(slug: string): string {
             data-testid="job-item-error"
           >
             <AuIcon :icon="icons.warning" class="mt-0.5 shrink-0 text-danger" />
-            <div class="min-w-0">
-              <p class="au-metric text-sm text-ink" :title="item.source_path">
-                {{ middleTruncate(item.source_path, 44) }}
-              </p>
+            <div class="min-w-0 flex-1">
+              <!-- rutas COMPLETAS en una línea: si no caben, se desplazan en
+                   bucle (AuMarquee) en vez de recortarse por el medio -->
+              <AuMarquee class="au-metric text-sm text-ink" :text="item.source_path" :title="item.source_path" />
               <p class="text-2xs text-danger">{{ slugText(item.error ?? 'generic') }}</p>
             </div>
           </li>
@@ -135,16 +134,15 @@ function slugText(slug: string): string {
             :class="item.status === 'done' ? 'text-success' : 'text-ink-faint'"
             class="mt-0.5 shrink-0"
           />
-          <div class="min-w-0">
-            <p class="au-metric text-sm text-ink" :title="item.source_path">
-              {{ middleTruncate(item.source_path, 44) }}
-            </p>
+          <div class="min-w-0 flex-1">
+            <AuMarquee class="au-metric text-sm text-ink" :text="item.source_path" :title="item.source_path" />
             <p
               v-if="destOf(item)"
-              class="au-metric text-2xs text-ink-muted"
+              class="au-metric flex gap-1 text-2xs text-ink-muted"
               :title="destOf(item) ?? undefined"
             >
-              → {{ middleTruncate(destOf(item)!, 44) }}
+              <span class="shrink-0">→</span>
+              <AuMarquee class="flex-1" :text="destOf(item)!" />
             </p>
             <p v-if="item.status !== 'done'" class="text-2xs text-ink-faint">
               {{ t(`history.items.status.${item.status}`) }}

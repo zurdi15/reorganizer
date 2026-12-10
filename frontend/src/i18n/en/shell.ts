@@ -7,6 +7,7 @@ export const shell = {
     label: 'Main navigation',
   },
   uploadsActive: '{done}/{total}',
+  uploadsActiveLabel: 'uploads in progress',
   activeJob: 'Organizing · {done}/{total}',
   activeJobPlanning: 'Preparing · {scanned}/{total}',
   activeJobPreparing: 'Preparing…',

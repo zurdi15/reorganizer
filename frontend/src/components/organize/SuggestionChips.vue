@@ -34,7 +34,7 @@ const hasExif = computed(() => yearChips.value.length > 0 || monthChips.value.le
 const hasRecent = computed(() => jobs.lastDestPaths.length > 0)
 
 const CHIP_CLASS =
-  'rg-press au-metric shrink-0 rounded-pill border border-line bg-canvas px-3 py-2.5 text-sm text-ink hover:border-accent hover:text-accent'
+  'au-press au-metric shrink-0 rounded-pill border border-line bg-canvas px-3 py-2.5 text-sm text-ink hover:border-accent hover:text-accent'
 </script>
 
 <template>
@@ -42,7 +42,7 @@ const CHIP_CLASS =
        de sección del shell no debe robarle el scroll -->
   <div
     v-if="hasExif || hasRecent"
-    class="no-scrollbar flex items-center gap-2 overflow-x-auto"
+    class="au-no-scrollbar flex items-center gap-2 overflow-x-auto"
     data-no-swipe
     data-testid="suggestion-chips"
   >
