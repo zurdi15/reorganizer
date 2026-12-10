@@ -83,7 +83,7 @@ function onPick(event: Event) {
     <button
       type="button"
       data-testid="dropzone-button"
-      class="au-press w-full rounded-card border-2 border-dashed transition-colors"
+      class="au-accent-press w-full rounded-card border-2 border-dashed transition-colors"
       :class="[
         dragging ? 'border-accent text-accent' : 'border-line-strong text-ink-muted hover:border-accent hover:text-ink',
         props.compact
