@@ -4,7 +4,6 @@ export const shell = {
   appName: 'Reorganizer',
   nav: {
     organize: 'Organizar',
-    upload: 'Subir',
     history: 'Historial',
     settings: 'Ajustes',
     label: 'Navegación principal',
@@ -17,4 +16,6 @@ export const shell = {
   activeJobPlanning: 'Preparando · {scanned}/{total}',
   // planificación recién arrancada, sin primer plan-progress todavía
   activeJobPreparing: 'Preparando…',
+  // plan calculado esperando confirmación: no está organizando nada todavía
+  activeJobPlanned: 'Plan listo para revisar · {n} archivos',
 } as const

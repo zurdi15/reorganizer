@@ -36,11 +36,14 @@ interface PillSpec {
   key: string
   icon?: IconName
   iconClass?: string
+  /** un punto en vez de icono; `live` lo hace latir (está pasando ahora) */
+  dot?: 'live' | 'still'
 }
 
 // completed_with_errors va en neutral + icono warning en ámbar (terminó,
-// pero pide mirar los errores); los estados vivos colapsan en la pill
-// cobalto "en curso" — el detalle está en /organize
+// pero pide mirar los errores). planning y running son la pill cobalto "en
+// curso", con el punto latiendo; planned es un plan que nadie ha confirmado
+// todavía: "por confirmar", quieto — no está pasando nada
 const STATUS_PILLS: Record<JobStatus, PillSpec> = {
   completed: { variant: 'ok', key: 'completed', icon: 'check' },
   completed_with_errors: {
@@ -53,12 +56,16 @@ const STATUS_PILLS: Record<JobStatus, PillSpec> = {
   interrupted: { variant: 'neutral', key: 'interrupted' },
   discarded: { variant: 'neutral', key: 'discarded' },
   failed: { variant: 'error', key: 'failed' },
-  planning: { variant: 'cobalt', key: 'inProgress' },
-  planned: { variant: 'cobalt', key: 'inProgress' },
-  running: { variant: 'cobalt', key: 'inProgress' },
+  planning: { variant: 'cobalt', key: 'inProgress', dot: 'live' },
+  planned: { variant: 'neutral', key: 'pending', dot: 'still' },
+  running: { variant: 'cobalt', key: 'inProgress', dot: 'live' },
 }
 
 const pill = computed(() => STATUS_PILLS[props.job.status])
+// sin terminar no se ha movido nada: el chip de modo habla en infinitivo
+// ("Mover") y los contadores (todos a cero) dejan paso al tamaño del lote
+const finished = computed(() => !['planning', 'planned', 'running'].includes(props.job.status))
+const modeKey = computed(() => (finished.value ? 'history.mode' : 'history.modePending'))
 
 const IMMICH_CHIPS: Record<'ok' | 'failed' | 'skipped', { variant: 'ok' | 'error' | 'neutral'; icon?: IconName }> = {
   ok: { variant: 'ok', icon: 'check' },
@@ -106,12 +113,20 @@ function repeat() {
       @click="toggle"
     >
       <span class="flex items-center gap-2">
-        <AuChip size="sm" :tone="BADGE_TONES[pill.variant]" data-testid="job-status-pill">
-          <AuIcon v-if="pill.icon" :icon="icons[pill.icon]" size="xs" :class="pill.iconClass" />
+        <AuChip
+          size="sm"
+          :tone="BADGE_TONES[pill.variant]"
+          :dot="pill.dot !== undefined"
+          :live="pill.dot === 'live'"
+          data-testid="job-status-pill"
+        >
+          <template v-if="pill.icon" #leading>
+            <AuIcon :icon="icons[pill.icon]" size="xs" :class="pill.iconClass" />
+          </template>
           {{ t(`history.status.${pill.key}`) }}
         </AuChip>
         <AuChip size="sm" tone="neutral" data-testid="job-mode">
-          {{ t(`history.mode.${job.transfer_mode}`) }}
+          {{ t(`${modeKey}.${job.transfer_mode}`) }}
         </AuChip>
         <span class="ml-auto text-2xs text-ink-faint" :title="dateTitle" data-testid="job-date">
           {{ dateText }}
@@ -119,7 +134,7 @@ function repeat() {
         <AuIcon
           :icon="icons['chevron-down']"
           :class="expanded ? 'rotate-180' : ''"
-          class="shrink-0 text-ink-faint transition-transform"
+          class="shrink-0 text-ink-faint transition-transform duration-base ease-bounce"
         />
       </span>
 
@@ -134,7 +149,10 @@ function repeat() {
            ocultan. No hay contador de duplicados en JobRead: solo se ve en
            el detalle de items -->
       <span class="mt-2 flex flex-wrap items-center gap-1.5">
-        <AuChip size="sm" tone="success" data-testid="job-counter-done">
+        <AuChip v-if="!finished && job.status !== 'running'" size="sm" tone="neutral" data-testid="job-counter-total">
+          {{ t('organize.fileCount', job.total) }}
+        </AuChip>
+        <AuChip v-else size="sm" tone="success" data-testid="job-counter-done">
           {{ t('history.counters.done', job.done) }}
         </AuChip>
         <AuChip size="sm" v-if="job.errors > 0" tone="danger" data-testid="job-counter-errors">
@@ -143,8 +161,13 @@ function repeat() {
         <AuChip size="sm" v-if="job.skipped > 0" tone="neutral" data-testid="job-counter-skipped">
           {{ t('history.counters.skipped', job.skipped) }}
         </AuChip>
-        <AuChip size="sm" v-if="immich" :tone="BADGE_TONES[immich.variant]" data-testid="job-immich">
-          <AuIcon v-if="immich.icon" :icon="icons[immich.icon]" size="xs" />
+        <AuChip
+          v-if="immich"
+          size="sm"
+          :tone="BADGE_TONES[immich.variant]"
+          :icon="immich.icon ? icons[immich.icon] : undefined"
+          data-testid="job-immich"
+        >
           {{ t(`history.immich.${job.immich_status}`) }}
         </AuChip>
       </span>

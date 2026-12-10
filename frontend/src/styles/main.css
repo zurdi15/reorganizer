@@ -9,6 +9,18 @@
 
 /* el scroll de la app vive DENTRO del <main> del shell (h-dvh + flex-1
    min-h-0 overflow-y-auto — ver ShellView.vue): el documento nunca desborda */
+/* La barra inferior del móvil, fija sobre el scroller: AuActionBar se pega
+   justo encima (--au-dock-bottom). Su alto es fijo (h-16 + el borde). Desde
+   sm la navegación vive en el rail y no hay nada que esquivar. */
+:root {
+  --rg-nav-height: calc(4rem + 1px);
+  --au-dock-bottom: calc(var(--rg-nav-height) + env(safe-area-inset-bottom));
+
+  @media (width >= 40rem) {
+    --au-dock-bottom: 0px;
+  }
+}
+
 html {
   overflow-y: auto;
   /* corta el pull-to-refresh de Android: un tirón hacia abajo con la app
@@ -53,15 +65,15 @@ html {
   contain-intrinsic-size: auto 160px;
 }
 
-/* pie de acción pegajoso (Subir, compose, plan): la acción principal siempre
-   a un dedo. En móvil se pega por encima de la barra inferior fija (~4rem +
-   safe-area); desde sm el nav vive en el rail y se pega al borde real. */
-@utility rg-sticky-bar {
-  position: sticky;
-  bottom: calc(4rem + env(safe-area-inset-bottom));
+/* Final del contenido de <main>: el hueco de la barra inferior fija más un
+   respiro. Si la vista acaba en una AuActionBar, solo el hueco: la barra
+   pegada vuelve a su sitio en el flujo al final del scroll, y cualquier
+   respiro debajo la haría saltar hacia arriba. */
+@utility rg-content-end {
+  padding-bottom: calc(var(--au-dock-bottom) + 2.5rem);
 
-  @media (width >= 40rem) {
-    bottom: 0;
+  &:has([data-au-action-bar]) {
+    padding-bottom: var(--au-dock-bottom);
   }
 }
 

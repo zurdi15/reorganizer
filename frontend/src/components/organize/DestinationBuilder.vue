@@ -63,8 +63,14 @@ const organize = useOrganizeStore()
 
     <!-- preview de la ruta compuesta, RELATIVA a output (sin el prefijo
          informativo) -->
-    <p class="au-metric break-all text-sm text-ink-muted" data-testid="dest-preview">
-      → {{ organize.destPath ? `${organize.destPath}/` : '' }}…
+    <!-- dónde acaba cada archivo, en una frase: la carpeta elegida y, dentro,
+         la subcarpeta de su regla -->
+    <p
+      v-if="organize.destPath"
+      class="text-sm text-pretty text-ink-muted"
+      data-testid="dest-preview"
+    >
+      {{ t('organize.destination.explain', { path: organize.destPath }) }}
     </p>
   </div>
 </template>

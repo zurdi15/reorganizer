@@ -30,7 +30,7 @@ onMounted(() => {
     <SystemStatusCard />
 
     <div v-if="!store.loaded" class="flex justify-center py-10">
-      <AuSpinner :label="$t('common.loading')" class="text-accent size-9" />
+      <AuSpinner :label="$t('common.loading')" size="2xl" class="text-accent" />
     </div>
     <template v-else>
       <RulesCard />

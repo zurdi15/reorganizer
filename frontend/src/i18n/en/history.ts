@@ -13,6 +13,7 @@ export const history = {
     discarded: 'Discarded',
     failed: 'Failed',
     inProgress: 'In progress',
+    pending: 'To confirm',
   },
   filters: {
     all: 'All statuses',
@@ -23,6 +24,10 @@ export const history = {
   mode: {
     move: 'Moved',
     copy: 'Copied',
+  },
+  modePending: {
+    move: 'Move',
+    copy: 'Copy',
   },
   counters: {
     done: '{n} ok',

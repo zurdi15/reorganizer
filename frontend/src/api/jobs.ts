@@ -46,3 +46,10 @@ export function executeJob(id: number): Promise<JobRead> {
 export function cancelJob(id: number): Promise<JobRead> {
   return api<JobRead>(`/jobs/${id}/cancel`, { method: 'POST' })
 }
+
+// planned → discarded: «Atrás» desde la revisión. El plan deja de estar vivo
+// en el acto (antes esperaba al siguiente create y la app lo pintaba como un
+// trabajo en curso).
+export function discardJob(id: number): Promise<JobRead> {
+  return api<JobRead>(`/jobs/${id}/discard`, { method: 'POST' })
+}

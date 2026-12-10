@@ -9,10 +9,10 @@
 //   - desktop (≥sm): RAIL VERTICAL a la izquierda (patrón Lightroom/gestor de
 //     medios) — marca arriba, filas ancho completo, la fila activa marcada
 //     con filo ámbar + relleno bg-surface-raised + texto ámbar (NO subrayado).
-//   - móvil (<sm): barra inferior plana de 4 items iguales; el activo lleva
-//     un lozenge ámbar detrás del icono (NO slab elevado, NO barra deslizante).
-//   - subidas en curso: badge ámbar discreto en el item Subir (n/total en el
-//     rail, punto en la barra inferior) — reemplaza al glow del slab.
+//   - móvil (<sm): barra inferior plana de items iguales; el activo lleva un
+//     lozenge ámbar detrás del icono (NO slab elevado, NO barra deslizante).
+//   - subidas en curso: badge ámbar discreto en el item Organizar, donde
+//     viven (n/total en el rail, punto en la barra inferior).
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -22,11 +22,10 @@ import ActiveJobBand from '@/components/shell/ActiveJobBand.vue'
 import { useUploadsStore } from '@/stores/uploads'
 import { icons, type IconName } from '@/lib/icons'
 
-// 4 secciones, TODAS iguales (Subir ya no es un CTA elevado): el rail de
-// desktop y la barra inferior de móvil comparten este mismo array.
+// 3 secciones: subir es el primer paso de Organizar, no una pestaña aparte.
+// El rail de desktop y la barra inferior de móvil comparten este array.
 const items: { name: string; label: string; icon: IconName }[] = [
   { name: 'organize', label: 'shell.nav.organize', icon: 'folder-open' },
-  { name: 'upload', label: 'shell.nav.upload', icon: 'upload' },
   { name: 'history', label: 'shell.nav.history', icon: 'history' },
   { name: 'settings', label: 'shell.nav.settings', icon: 'gear' },
 ]
@@ -107,7 +106,7 @@ watch(() => route.path, () => {
           <!-- badge de subidas en curso (reemplaza al slab CTA con glow):
                n/total del lote, visible desde cualquier sección -->
           <span
-            v-if="item.name === 'upload' && uploads.active"
+            v-if="item.name === 'organize' && uploads.active"
             class="ml-auto au-metric text-2xs px-1.5 py-0.5 rounded-pill bg-accent/15 text-accent"
             data-testid="upload-badge-rail"
           >{{ $t('shell.uploadsActive', { done: uploads.processed, total: uploads.total }) }}</span>
@@ -135,10 +134,13 @@ watch(() => route.path, () => {
         ref="mainEl"
         class="flex-1 min-h-0 overflow-y-auto rg-scroll-stable w-full"
       >
-        <!-- wrapper de FLUJO puro — columna centrada, altura por contenido.
-             pb-24 reserva el hueco de la barra inferior fija en móvil; en
-             desktop (sin barra inferior) basta un respiro menor. -->
-        <div class="max-w-3xl mx-auto w-full px-4 pt-4 pb-24 sm:pb-10">
+        <!-- wrapper de FLUJO — columna centrada, al menos tan alta como el
+             scroller para que la barra de acciones de un paso corto quede al
+             pie. rg-content-end reserva el hueco de la barra inferior fija
+             (--au-dock-bottom) más un respiro, salvo si la vista termina en
+             una AuActionBar: ahí el respiro haría que la barra pegada saltase
+             al llegar al final del scroll. -->
+        <div class="rg-content-end mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 pt-4">
           <RouterView />
         </div>
       </main>
@@ -150,7 +152,8 @@ watch(() => route.path, () => {
       :aria-label="$t('shell.nav.label')"
       data-testid="bottom-nav"
     >
-      <ul class="flex">
+      <!-- alto fijo: es el que declara --rg-nav-height (styles/main.css) -->
+      <ul class="flex h-16">
         <li v-for="item in items" :key="item.name" class="flex-1">
           <RouterLink
             :to="{ name: item.name }"
@@ -168,7 +171,7 @@ watch(() => route.path, () => {
               <!-- punto ámbar de subidas en curso: visible desde cualquier
                    sección (equivalente móvil del badge n/total del rail) -->
               <span
-                v-if="item.name === 'upload' && uploads.active"
+                v-if="item.name === 'organize' && uploads.active"
                 class="absolute top-0.5 right-2.5 h-2 w-2 rounded-pill bg-accent ring-2 ring-surface"
                 data-testid="upload-badge-mobile"
                 aria-hidden="true"

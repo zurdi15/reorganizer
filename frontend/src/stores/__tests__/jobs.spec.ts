@@ -118,6 +118,21 @@ describe('stores/jobs', () => {
     expect(jobs.planProgress).toBeNull()
   })
 
+  // el job se conoce desde planning, con total 0: el planned trae el tamaño
+  // del plan (antes «Mover 0 archivos» hasta releerlo por REST)
+  it('a planned job-status brings the plan total along', () => {
+    const jobs = useJobsStore()
+    jobs.applyWsMessage({ type: 'state-sync', data: { job: makeJob({ status: 'planning', total: 0 }), events: [] } })
+
+    jobs.applyWsMessage({ type: 'job-status', data: { job_id: 7, status: 'planned', total: 42 } })
+    expect(jobs.activeJob?.status).toBe('planned')
+    expect(jobs.activeJob?.total).toBe(42)
+
+    // sin total en el mensaje, el que había se queda
+    jobs.applyWsMessage({ type: 'job-status', data: { job_id: 7, status: 'running' } })
+    expect(jobs.activeJob?.total).toBe(42)
+  })
+
   it('job-status for an UNKNOWN but still-LIVE job recovers it via GET /jobs/{id} and adopts it', async () => {
     // segunda pestaña/dispositivo: el job arrancó en otro cliente, este no lo
     // conoce (activeJob null). Un job-status vivo debe traerlo por REST.

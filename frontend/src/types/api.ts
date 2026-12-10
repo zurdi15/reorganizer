@@ -204,7 +204,8 @@ export interface WsStateSync {
 
 export interface WsJobStatus {
   type: 'job-status'
-  data: { job_id: number; status: JobStatus }
+  /** total: solo en `planned`, el tamaño del plan (en `planning` era 0) */
+  data: { job_id: number; status: JobStatus; total?: number }
 }
 
 export interface WsPlanProgress {

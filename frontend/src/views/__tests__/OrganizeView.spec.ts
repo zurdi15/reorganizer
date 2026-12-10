@@ -8,6 +8,7 @@ import { router } from '@/router'
 import { useInputStore } from '@/stores/input'
 import { useJobsStore } from '@/stores/jobs'
 import { useOrganizeStore } from '@/stores/organize'
+import { useUploadsStore } from '@/stores/uploads'
 import type { InputFile, JobRead } from '@/types/api'
 
 const FILES: InputFile[] = [
@@ -85,30 +86,39 @@ describe('OrganizeView', () => {
     expect(router.currentRoute.value.query.dest).toBeUndefined()
   })
 
-  it('compose: CTA disabled without segments, enabled with input + dest, and it creates the plan', async () => {
+  it('walks the wizard: files → destination → review, one step on screen at a time', async () => {
     const { wrapper, organize } = await mountView()
 
+    const current = () => wrapper.get('[aria-current="step"]').text()
+    expect(current()).toContain('Archivos')
+    expect(wrapper.find('[data-testid="input-grid"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="files-bar-count"]').text()).toBe('1 archivo')
+
+    await wrapper.get('[data-testid="files-next"]').trigger('click')
+    expect(current()).toContain('Destino')
+    expect(wrapper.find('[data-testid="input-grid"]').exists()).toBe(false)
+
+    // sin destino no se puede previsualizar
     const cta = wrapper.get('[data-testid="organize-preview-cta"]')
-    // hay input (1 archivo) pero no hay segmentos → deshabilitado
     expect((cta.element as HTMLButtonElement).disabled).toBe(true)
 
     organize.setFromPath('2024/08/croacia')
     await flushPromises()
     expect((cta.element as HTMLButtonElement).disabled).toBe(false)
+    // la ruta se lee en la tarjeta; la barra no la repite
+    expect(wrapper.get('[data-testid="dest-preview"]').text()).toContain('2024/08/croacia/')
+    expect(wrapper.get('[data-au-action-bar]').text()).not.toContain('croacia')
+    expect(wrapper.find('[data-au-action-bar-status]').exists()).toBe(false)
 
     await cta.trigger('click')
     await flushPromises()
-    expect(globalThis.fetch).toHaveBeenCalledWith(
-      '/api/v1/jobs',
-      expect.objectContaining({ method: 'POST' }),
-    )
-    // la vista salta a la etapa plan (dry-run en marcha)
-    expect(organize.stage).toBe('plan')
+    expect(globalThis.fetch).toHaveBeenCalledWith('/api/v1/jobs', expect.objectContaining({ method: 'POST' }))
+    expect(current()).toContain('Revisar')
     expect(wrapper.find('[data-testid="plan-planning"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="organize-preview-cta"]').exists()).toBe(false)
   })
 
-  it('CTA stays disabled when the input batch is empty', async () => {
+  it('the next step waits for an inbox with files', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
@@ -118,58 +128,45 @@ describe('OrganizeView', () => {
         return jsonResponse([])
       }),
     )
-    const { wrapper, organize } = await mountView()
-    organize.setFromPath('2024')
-    await flushPromises()
-    expect((wrapper.get('[data-testid="organize-preview-cta"]').element as HTMLButtonElement).disabled).toBe(true)
-  })
-
-  // El problema que resuelve este orden: con miles de archivos sin organizar,
-  // la grid crece sin fin (scroll infinito) y todo lo que estuviera debajo
-  // quedaba a un scroll interminable, cargando páginas por el camino.
-  it('compose: puts the destination card ABOVE the input grid', async () => {
     const { wrapper } = await mountView()
-
-    const html = wrapper.html()
-    const destAt = html.indexOf('data-testid="dest-chips"')
-    const gridAt = html.indexOf('data-testid="input-count"')
-    expect(destAt).toBeGreaterThan(-1)
-    expect(gridAt).toBeGreaterThan(-1)
-    expect(destAt).toBeLessThan(gridAt)
+    expect((wrapper.get('[data-testid="files-next"]').element as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('compose: the sticky bar shows the chosen path and jumps back to the builder', async () => {
-    const scrollIntoView = vi.fn()
-    Element.prototype.scrollIntoView = scrollIntoView
+  it('preview waits for the uploads still on their way, and says so', async () => {
     const { wrapper, organize } = await mountView()
-
-    // sin destino: pista en vez de ruta, y el CTA no se puede pulsar
-    expect(wrapper.get('[data-testid="compose-bar-empty"]').text()).toBe('Elige un destino')
-    expect(wrapper.find('[data-testid="compose-bar-path"]').exists()).toBe(false)
-
-    organize.setFromPath('2024/08/croacia')
-    await flushPromises()
-    expect(wrapper.get('[data-testid="compose-bar-path"]').text()).toBe('2024/08/croacia/')
-
-    // tocar la ruta trae el compositor a pantalla (puede haber quedado muy
-    // arriba tras scrollear la grid)
-    await wrapper.get('[data-testid="compose-bar-dest"]').trigger('click')
-    expect(scrollIntoView).toHaveBeenCalledWith(
-      expect.objectContaining({ behavior: 'smooth' }),
-    )
-  })
-
-  it('the sticky bar belongs to compose only', async () => {
-    const { wrapper, organize } = await mountView()
-    expect(wrapper.find('[data-testid="compose-bar-dest"]').exists()).toBe(true)
-
+    organize.goToDestination()
     organize.setFromPath('2024')
-    await flushPromises()
-    await wrapper.get('[data-testid="organize-preview-cta"]').trigger('click')
+    const uploads = useUploadsStore()
+    uploads.active = true
     await flushPromises()
 
-    expect(organize.stage).toBe('plan')
-    expect(wrapper.find('[data-testid="compose-bar-dest"]').exists()).toBe(false)
+    expect((wrapper.get('[data-testid="organize-preview-cta"]').element as HTMLButtonElement).disabled).toBe(true)
+    // el motivo, en la línea de estado de la barra
+    const waiting = wrapper.get('[data-testid="destination-waiting"]')
+    expect(waiting.element.closest('[data-au-action-bar-status]')).not.toBeNull()
+  })
+
+  it('the step indicator goes back to a done step', async () => {
+    const { wrapper, organize } = await mountView()
+    organize.goToDestination()
+    await flushPromises()
+
+    // el paso hecho es un botón; el actual y los siguientes, no
+    const done = wrapper.get('[data-testid="organize-steps"] button')
+    expect(done.text()).toContain('Archivos')
+    await done.trigger('click')
+    expect(organize.wizardStep).toBe('files')
+    expect(wrapper.find('[data-testid="organize-steps"] button').exists()).toBe(false)
+  })
+
+  it('every step keeps its actions in a bar at its foot', async () => {
+    const { wrapper, organize } = await mountView()
+    expect(wrapper.get('[data-au-action-bar]').find('[data-testid="files-next"]').exists()).toBe(true)
+    organize.goToDestination()
+    await flushPromises()
+    const bar = wrapper.get('[data-au-action-bar]')
+    expect(bar.find('[data-testid="destination-back"]').exists()).toBe(true)
+    expect(bar.find('[data-testid="organize-preview-cta"]').exists()).toBe(true)
   })
 
   it('lands straight on the right stage when a job is already live on entry (state-sync)', async () => {

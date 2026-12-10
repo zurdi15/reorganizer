@@ -46,14 +46,15 @@ describe('ShellView', () => {
     await router.isReady()
   })
 
-  it('redirects / to /organize and renders both the desktop rail and the mobile bottom nav with 4 items each', async () => {
+  it('redirects / to /organize and renders both the desktop rail and the mobile bottom nav with 3 items each', async () => {
     const wrapper = await mountApp()
     expect(router.currentRoute.value.name).toBe('organize')
 
+    // subir es el primer paso de Organizar, no una pestaña
     const rail = wrapper.get('[data-testid="rail-nav"]')
     const bottom = wrapper.get('[data-testid="bottom-nav"]')
-    expect(rail.findAll('a')).toHaveLength(4)
-    expect(bottom.findAll('a')).toHaveLength(4)
+    expect(rail.findAll('a').map((a) => a.text())).toEqual(['Organizar', 'Historial', 'Ajustes'])
+    expect(bottom.findAll('a')).toHaveLength(3)
 
     // firmas de berserk retiradas: sin slab CTA, sin glow, sin indicadores
     expect(wrapper.find('[data-testid="cta-slab"]').exists()).toBe(false)
@@ -95,7 +96,7 @@ describe('ShellView', () => {
     expect(nowActive.get('[data-testid="bottom-nav-pill"]').classes()).toContain('bg-accent/15')
   })
 
-  it('shows the uploads badge on the Upload item (rail n/total + mobile dot) while uploads are active (uploads store contract)', async () => {
+  it('shows the uploads badge on the Organize item (rail n/total + mobile dot) while uploads are active (uploads store contract)', async () => {
     const wrapper = await mountApp()
     expect(wrapper.find('[data-testid="upload-badge-rail"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="upload-badge-mobile"]').exists()).toBe(false)
@@ -106,12 +107,16 @@ describe('ShellView', () => {
     uploads.total = 12
     await nextTick()
 
-    expect(wrapper.get('[data-testid="upload-badge-rail"]').text()).toBe('3/12')
+    const badge = wrapper.get('[data-testid="upload-badge-rail"]')
+    expect(badge.text()).toBe('3/12')
+    expect(badge.element.closest('a')?.textContent).toContain('Organizar')
     expect(wrapper.find('[data-testid="upload-badge-mobile"]').exists()).toBe(true)
   })
 
-  it('shows the active-job band while a job runs and taps through to /organize (jobs store contract)', async () => {
+  it('shows the active-job band away from Organize while a job runs, and taps through to it (jobs store contract)', async () => {
     const wrapper = await mountApp()
+    await router.push({ name: 'history' })
+    await flushPromises()
     expect(wrapper.find('[data-testid="active-job-band"]').exists()).toBe(false)
 
     const jobs = useJobsStore()
@@ -121,8 +126,16 @@ describe('ShellView', () => {
     const band = wrapper.get('[data-testid="active-job-band"]')
     expect(band.text()).toContain('12/40')
 
-    await router.push({ name: 'history' })
     await band.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('organize')
+    // en Organizar lo cuenta el propio asistente
+    expect(wrapper.find('[data-testid="active-job-band"]').exists()).toBe(false)
+  })
+
+  it('old /upload links land on Organize, where uploading now lives', async () => {
+    await mountApp()
+    await router.push('/upload')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('organize')
   })
@@ -131,7 +144,6 @@ describe('ShellView', () => {
     const wrapper = await mountApp()
     for (const [name, title] of [
       ['organize', 'Organizar'],
-      ['upload', 'Subir'],
       ['history', 'Historial'],
       ['settings', 'Ajustes'],
     ] as const) {

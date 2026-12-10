@@ -20,6 +20,8 @@ export const history = {
     // planning|planned|running colapsan en una sola pill: el detalle vivo
     // está en /organize, aquí solo importa "no ha terminado"
     inProgress: 'En curso',
+    // plan calculado que nadie ha confirmado todavía
+    pending: 'Por confirmar',
   },
   filters: {
     all: 'Todos los estados',
@@ -30,6 +32,11 @@ export const history = {
   mode: {
     move: 'Movido',
     copy: 'Copiado',
+  },
+  // el mismo chip mientras el trabajo no ha terminado: aún no se ha movido nada
+  modePending: {
+    move: 'Mover',
+    copy: 'Copiar',
   },
   counters: {
     done: '{n} ok',

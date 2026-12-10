@@ -103,6 +103,35 @@ describe('HistoryView', () => {
     expect(mockedFetchJobs).toHaveBeenCalledTimes(2)
   })
 
+  it('while reloading, the spinner takes the refresh icon\'s place', async () => {
+    mockedFetchJobs.mockResolvedValue([makeJob()])
+    const { wrapper, jobs } = await mountView()
+    const button = wrapper.get('[data-testid="history-refresh"]')
+    expect(button.findAll('svg')).toHaveLength(1)
+
+    jobs.historyLoading = true
+    await flushPromises()
+    // el mismo botón, con el spinner donde estaba el icono (no a su lado)
+    expect(button.attributes('aria-busy')).toBe('true')
+    expect(button.find('[data-au-motion="essential"]').exists()).toBe(true)
+    expect(button.findAll('svg')).toHaveLength(1)
+  })
+
+  // cada «Atrás» desde Revisar deja un plan descartado: en «Todos» serían ruido
+  it('leaves discarded plans out of «all», reachable through their own filter', async () => {
+    mockedFetchJobs.mockResolvedValue([
+      makeJob({ id: 9, status: 'discarded', dest_path: 'descartado' }),
+      makeJob({ id: 7, dest_path: '2024/08/croacia' }),
+    ])
+    const { wrapper } = await mountView()
+    const dests = () => wrapper.findAll('[data-testid="job-dest"]').map((d) => d.text())
+    expect(dests()).toEqual(['2024/08/croacia'])
+
+    ;(wrapper.vm as unknown as { $: { setupState: { statusFilter: string } } }).$.setupState.statusFilter = 'discarded'
+    await flushPromises()
+    expect(dests()).toEqual(['descartado'])
+  })
+
   it('shows the load-failure empty state with a retry that recovers', async () => {
     mockedFetchJobs
       .mockRejectedValueOnce(new Error('network down'))

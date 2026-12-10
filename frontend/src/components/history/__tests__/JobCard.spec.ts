@@ -85,7 +85,7 @@ describe('JobCard', () => {
       ['discarded', 'Descartado'],
       ['failed', 'Fallido'],
       ['planning', 'En curso'],
-      ['planned', 'En curso'],
+      ['planned', 'Por confirmar'],
       ['running', 'En curso'],
     ] as const
     for (const [status, label] of cases) {
@@ -93,6 +93,21 @@ describe('JobCard', () => {
       expect(wrapper.get('[data-testid="job-status-pill"]').text()).toBe(label)
       wrapper.unmount()
     }
+  })
+
+  // lo vivo late; lo que espera confirmación, no: no está pasando nada
+  it('marks live jobs with a pulsing dot and a waiting plan with a still one', async () => {
+    const running = await mountCard(makeJob({ status: 'running' }))
+    expect(running.find('[data-testid="job-status-pill"] .animate-pulse').exists()).toBe(true)
+    running.unmount()
+    const planned = await mountCard(makeJob({ status: 'planned', total: 39, done: 0 }))
+    const pill = planned.get('[data-testid="job-status-pill"]')
+    expect(pill.find('.animate-pulse').exists()).toBe(false)
+    // sin terminar: el modo en infinitivo y el tamaño del lote, no «0 ok»
+    expect(planned.get('[data-testid="job-mode"]').text()).toBe('Mover')
+    expect(planned.get('[data-testid="job-counter-total"]').text()).toBe('39 archivos')
+    expect(planned.find('[data-testid="job-counter-done"]').exists()).toBe(false)
+    planned.unmount()
   })
 
   it('shows the transfer-mode tag and the dest path as plain text with the full path in the title', async () => {

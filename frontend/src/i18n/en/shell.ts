@@ -2,7 +2,6 @@ export const shell = {
   appName: 'Reorganizer',
   nav: {
     organize: 'Organize',
-    upload: 'Upload',
     history: 'History',
     settings: 'Settings',
     label: 'Main navigation',
@@ -11,4 +10,5 @@ export const shell = {
   activeJob: 'Organizing · {done}/{total}',
   activeJobPlanning: 'Preparing · {scanned}/{total}',
   activeJobPreparing: 'Preparing…',
+  activeJobPlanned: 'Plan ready to review · {n} files',
 } as const

@@ -344,23 +344,65 @@ describe('stores/organize', () => {
     expect(jobs.activeJob?.status).toBe('planned')
   })
 
-  it('backToCompose stops tracking the plan and does NOT re-adopt the dismissed job', async () => {
+  it('backToCompose stops tracking the plan, keeps the segments and discards it on the server', async () => {
     const organize = useOrganizeStore()
     const jobs = useJobsStore()
     jobs.activeJob = makeJob({ status: 'planned' })
     await nextTick()
     expect(organize.stage).toBe('plan')
+    expect(organize.wizardStep).toBe('review')
 
     organize.backToCompose()
     expect(organize.stage).toBe('compose')
+    expect(organize.wizardStep).toBe('destination')
     // los segmentos NO se pierden (volver es para editarlos)
     expect(organize.destSegments).toEqual(['2024', '08', 'croacia'])
+    // deja de contar como trabajo vivo y el server lo descarta
+    expect(jobs.activeJob).toBeNull()
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      '/api/v1/jobs/7/discard',
+      expect.objectContaining({ method: 'POST' }),
+    )
+  })
 
-    // una mutación posterior del job vivo no lo re-adopta
+  it('a plan left behind mid-planning is not re-adopted, and is discarded once it lands', async () => {
+    const organize = useOrganizeStore()
+    const jobs = useJobsStore()
+    jobs.activeJob = makeJob({ status: 'planning', total: 0 })
+    await nextTick()
+
+    organize.backToCompose('files')
+    expect(organize.wizardStep).toBe('files')
+    // todavía no es descartable: nada al server
+    expect(globalThis.fetch).not.toHaveBeenCalledWith('/api/v1/jobs/7/discard', expect.anything())
+
+    // un tick de progreso no lo re-adopta
     jobs.activeJob!.total = 5
     await nextTick()
     expect(organize.currentJobId).toBeNull()
+
+    // aterriza en planned: se descarta solo
+    jobs.activeJob!.status = 'planned'
+    await nextTick()
+    expect(organize.currentJobId).toBeNull()
     expect(organize.stage).toBe('compose')
+    expect(jobs.activeJob).toBeNull()
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      '/api/v1/jobs/7/discard',
+      expect.objectContaining({ method: 'POST' }),
+    )
+  })
+
+  it('walks the compose steps and starts over on the files step', async () => {
+    const organize = useOrganizeStore()
+    expect(organize.wizardStep).toBe('files')
+    organize.goToDestination()
+    expect(organize.wizardStep).toBe('destination')
+    organize.goToFiles()
+    expect(organize.wizardStep).toBe('files')
+    organize.goToDestination()
+    organize.reset()
+    expect(organize.wizardStep).toBe('files')
   })
 
   it('stamps a late immich event (post-terminal) onto the tracked snapshot', async () => {

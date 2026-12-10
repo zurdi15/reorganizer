@@ -1,14 +1,56 @@
 export const organize = {
   title: 'Organize',
   refresh: 'Refresh',
+  steps: {
+    label: 'Steps to organize',
+    files: 'Files',
+    destination: 'Destination',
+    review: 'Review',
+    organize: 'Organize',
+  },
+  files: {
+    intro: 'Upload photos and videos to the inbox, or carry on with what is already there.',
+    inbox: 'In the inbox',
+    next: 'Choose destination',
+  },
+  destination: {
+    intro: 'Choose the destination folder. Inside it, each file goes to the subfolder of its rule.',
+    explain: 'They go to {path}/ and, inside, to the subfolder of their rule.',
+    back: 'Back',
+    next: 'Preview',
+    waitingUploads: 'Waiting for uploads to finish ({done}/{total})',
+  },
+  review: {
+    summary: 'no files → {path}/ | 1 file → {path}/ | {n} files → {path}/',
+    options: 'How to organize them',
+    optionsSummary: '{mode} · {strategy}',
+    summaryMode: { move: 'Move', copy: 'Copy' },
+    summaryStrategy: {
+      rename: 'rename duplicates',
+      skip: 'skip duplicates',
+      overwrite: 'overwrite duplicates',
+    },
+    defaults: 'Default',
+    customized: 'This time only',
+    defaultsHint: 'Changes here apply to this run only. The defaults live in Settings.',
+    groups: 'Where each file goes',
+    back: 'Back',
+    modeHint: {
+      move: 'Files leave the inbox.',
+      copy: 'Files are copied and stay in the inbox too.',
+    },
+    strategyHint: {
+      rename: 'If the name is already taken at the destination, it is saved as “name (1)”.',
+      skip: 'If the name is already taken at the destination, that file is left alone.',
+      overwrite: 'If the name is already taken at the destination, it is replaced.',
+    },
+  },
   fileCount: 'no files | 1 file | {n} files',
   summaryPhotos: '0 photos | 1 photo | {n} photos',
   summaryVideos: '0 videos | 1 video | {n} videos',
   summaryUnknown: '0 unclassified | 1 unclassified | {n} unclassified',
   unknownStrip:
     'No warnings | 1 unclassified file will go to _unknown/ when organizing | {n} unclassified files will go to _unknown/ when organizing',
-  empty: 'The input folder is empty. Upload photos or videos to get started.',
-  emptyAction: 'Upload files',
   loadingMore: 'Loading more…',
   kinds: {
     photo: 'Photo',
@@ -24,10 +66,10 @@ export const organize = {
     camera: 'Camera',
     rule: 'Rule',
     noRule: 'No rule → _unknown/',
-    delete: 'Delete from input',
+    delete: 'Delete from the inbox',
     deleteWarning: 'This deletes the file from disk. It cannot be undone.',
     deleteConfirm: 'Confirm delete',
-    deleted: 'File deleted from input.',
+    deleted: 'File deleted from the inbox.',
   },
   builder: {
     title: 'Destination',
@@ -50,15 +92,7 @@ export const organize = {
     willCreate: 'will be created',
     open: 'Open {name}',
   },
-  // barra fija de la etapa compose (la ruta elegida + el CTA, siempre a mano
-  // por muy larga que se ponga la grid del input)
-  bar: {
-    noDest: 'Pick a destination',
-    edit: 'Edit the destination',
-  },
-  previewCta: 'Preview',
   plan: {
-    title: 'Plan',
     planning: 'Planning…',
     planningProgress: '{scanned}/{total} scanned',
     itemsLoading: 'Loading the plan…',
@@ -67,12 +101,8 @@ export const organize = {
     collisionWarning:
       'No duplicates | 1 predicted duplicate → {strategy} | {n} predicted duplicates → {strategy}',
     rootGroup: './',
-    organizeCta: 'Organize…',
-    back: 'Back',
   },
   confirm: {
-    title: 'Confirm',
-    summary: 'no files → {path} | 1 file → {path} | {n} files → {path}',
     mode: 'Mode',
     modeMove: 'Move',
     modeCopy: 'Copy',
@@ -93,6 +123,7 @@ export const organize = {
     cancel: 'Cancel job',
   },
   result: {
+    title: 'Result',
     completed: 'Completed',
     completed_with_errors: 'Completed with errors',
     cancelled: 'Cancelled',
@@ -100,7 +131,7 @@ export const organize = {
     interrupted: 'Interrupted',
     discarded: 'Discarded',
     summary: 'no files organized | 1 file organized | {n} files organized',
-    immichPending: 'Immich…',
+    immichPending: 'Notifying Immich…',
     immichOk: 'Immich ok',
     immichFailed: 'Immich failed',
     immichSkipped: 'Immich skipped',

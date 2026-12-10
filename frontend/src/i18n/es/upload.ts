@@ -1,18 +1,19 @@
-// Dominio Subir (fase 11): dropzone, cola por archivo y resumen del lote.
+// Subidas: dentro del paso «Archivos» del asistente de Organizar. La cola
+// vive en stores/uploads y sigue aunque cambies de pantalla.
 export const upload = {
-  title: 'Subir',
+  title: 'Subidas',
   dropzone: {
     cta: 'Toca para elegir fotos y vídeos',
-    // solo tiene sentido con puntero: se oculta en móvil
     hint: 'o arrastra archivos aquí',
-    addMore: 'Añadir más archivos',
+    addMore: 'Añadir fotos y vídeos',
   },
   queue: {
     canceled: 'Cancelado',
-    // no se subió: ese nombre ya estaba en la bandeja (ajuste «Duplicados al
-    // subir» = Saltar)
     skipped: 'Ya estaba en la bandeja',
     localDuplicate: 'Selección duplicada',
+    // métricas de una subida terminada: velocidad, duración y reintentos
+    metrics: '{speed} MB/s · {seconds} s · sin reintentos | {speed} MB/s · {seconds} s · 1 reintento | {speed} MB/s · {seconds} s · {n} reintentos',
+    show: 'Ver archivos',
   },
   summary: {
     uploading: '{n} subiendo',
@@ -20,27 +21,23 @@ export const upload = {
     done: '{n} subidos',
     skipped: '{n} ya estaban',
     errors: '{n} errores',
-    keepOpen: 'Mantén la app abierta hasta que termine la subida',
-    paused: 'Subidas en pausa',
+    progress: '{done} de {total}',
+    keepOpen: 'Mantén la app abierta hasta que termine la subida.',
+    paused: 'Subidas en pausa.',
     pause: 'Pausar',
     resume: 'Reanudar',
+    // solo se enseña cuando cambia algo para el usuario (ver UploadPanel)
     background: {
-      idle: 'Background Sync listo',
-      registered: 'Background Sync gestionará los reintentos',
-      running: 'Background Sync está subiendo',
-      failed: 'Background Sync no disponible; se reintentará en la app',
-      unsupported: 'Background Sync no compatible',
+      registered: 'Si se corta la conexión, se reintentará en segundo plano.',
+      running: 'Subiendo en segundo plano.',
+      failed: 'No hay subida en segundo plano en este navegador: mantén la app abierta.',
     },
     doneTitle: 'Subida completada',
-    organizeNow: 'Organizar ahora',
     retryFailed: 'Reintentar fallidos',
     cancelPending: 'Cancelar pendientes',
     clearFinished: 'Limpiar terminados',
   },
-  // toast al drenar el lote con éxito (pluralizado por vue-i18n)
   toastDone: 'Subida completada | 1 archivo subido | {n} archivos subidos',
-  // aviso (no error) de los archivos que no se subieron por estar ya en la
-  // bandeja; se suma al de arriba cuando el lote trae de los dos
   toastSkipped:
     'Archivos ya en la bandeja | 1 archivo ya estaba en la bandeja | {n} archivos ya estaban en la bandeja',
 } as const

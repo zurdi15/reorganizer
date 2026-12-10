@@ -40,17 +40,19 @@ const paths = {
   // triángulo + exclamación
   warning: ['M12 3.5L2.5 20h19z', 'M12 10v4', 'M12 17.2v.01'],
   clock: ['M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z', 'M12 7v5l3 3'],
-  // engranaje simple: núcleo + 8 dientes
+  // rueda dentada: contorno de 8 dientes (raíz r=7, punta r=9.5, arcos entre
+  // ellos) + agujero central. El de antes, círculo + rayos, se leía como un sol
   gear: [
-    'M12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8z',
-    'M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3',
-    'M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1',
+    'M10.19 5.24L10.51 2.62A9.5 9.5 0 0 1 13.49 2.62L13.81 5.24A7 7 0 0 1 15.50 5.94L17.58 4.31A9.5 9.5 0 0 1 19.69 6.42L18.06 8.50A7 7 0 0 1 18.76 10.19L21.38 10.51A9.5 9.5 0 0 1 21.38 13.49L18.76 13.81A7 7 0 0 1 18.06 15.50L19.69 17.58A9.5 9.5 0 0 1 17.58 19.69L15.50 18.06A7 7 0 0 1 13.81 18.76L13.49 21.38A9.5 9.5 0 0 1 10.51 21.38L10.19 18.76A7 7 0 0 1 8.50 18.06L6.42 19.69A9.5 9.5 0 0 1 4.31 17.58L5.94 15.50A7 7 0 0 1 5.24 13.81L2.62 13.49A9.5 9.5 0 0 1 2.62 10.51L5.24 10.19A7 7 0 0 1 5.94 8.50L4.31 6.42A9.5 9.5 0 0 1 6.42 4.31L8.50 5.94A7 7 0 0 1 10.19 5.24z',
+    'M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z',
   ],
   // flecha circular hacia atrás + manecillas
   history: ['M4 5v4h4', 'M4.6 9A9 9 0 1 1 3 12', 'M12 8v4l3 2'],
   'chevron-down': ['M6 9l6 6 6-6'],
   x: ['M6 6l12 12', 'M18 6L6 18'],
+  pause: ['M9 5v14', 'M15 5v14'],
   play: ['M8 5.5v13l10-6.5z'],
+  'arrow-left': ['M20 12H4', 'M11 5l-7 7 7 7'],
   'arrow-right': ['M4 12h16', 'M13 5l7 7-7 7'],
   // dos flechas circulares (recargar/reintentar)
   refresh: ['M20 5v4h-4', 'M19.4 9a8 8 0 1 0 .6 3'],

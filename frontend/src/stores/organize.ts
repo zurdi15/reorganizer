@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 import { ApiError } from '@/api/client'
-import { cancelJob, createJob, executeJob, fetchJob, fetchJobs } from '@/api/jobs'
+import { cancelJob, createJob, discardJob, executeJob, fetchJob, fetchJobs } from '@/api/jobs'
 import { useInputStore } from '@/stores/input'
 import { useJobsStore } from '@/stores/jobs'
 import type {
@@ -25,6 +25,15 @@ import { isValidSegment, joinSegments, normalizeSegment } from '@/utils/path'
 // Estado local del store: los segmentos del path builder, las opciones
 // elegidas (undefined = defaults del server) y la cache de items del plan.
 export type OrganizeStage = 'compose' | 'plan' | 'running' | 'done'
+
+// Los pasos del asistente de Organizar, tal como los ve el usuario. La etapa
+// compose se parte en dos (archivos y destino); el resto sale del job:
+//   files       → subir y repasar lo que hay en la bandeja
+//   destination → elegir la carpeta
+//   review      → el plan (dry-run) con sus opciones, hasta confirmar
+//   organize    → ejecución y resultado
+export type WizardStep = 'files' | 'destination' | 'review' | 'organize'
+export type ComposeStep = 'files' | 'destination'
 
 export interface OrganizeOptions {
   transfer_mode?: TransferMode
@@ -58,6 +67,7 @@ export const useOrganizeStore = defineStore('organize', () => {
 
   // ---- composición del destino (estado puramente local) ----
 
+  const composeStep = ref<ComposeStep>('files')
   const destSegments = ref<string[]>([])
   const options = ref<OrganizeOptions>({})
 
@@ -124,6 +134,25 @@ export const useOrganizeStore = defineStore('organize', () => {
     }
     return 'done'
   })
+
+  const wizardStep = computed<WizardStep>(() => {
+    switch (stage.value) {
+      case 'compose':
+        return composeStep.value
+      case 'plan':
+        return 'review'
+      default:
+        return 'organize'
+    }
+  })
+
+  function goToFiles() {
+    composeStep.value = 'files'
+  }
+
+  function goToDestination() {
+    composeStep.value = 'destination'
+  }
 
   // ---- cache de items del plan (preview) ----
 
@@ -278,17 +307,30 @@ export const useOrganizeStore = defineStore('organize', () => {
 
   // "Volver" desde la preview: dejar de seguir el plan (el server lo
   // descartará al crear el siguiente) y volver a componer sin perder segmentos
-  function backToCompose() {
-    dismissedJobId.value = currentJobId.value
+  function backToCompose(step: ComposeStep = 'destination') {
+    const id = currentJobId.value
+    const status = currentJob.value?.status
+    dismissedJobId.value = id
     currentJobId.value = null
     jobSnapshot.value = null
     planItems.value = []
     replanQueued.value = false
+    composeStep.value = step
+    // el plan ya calculado se descarta en el server: deja de contar como
+    // trabajo vivo (banda superior, historial) en vez de esperar al próximo
+    // create. Uno aún `planning` no se puede descartar: lo hará el create.
+    if (id !== null && status === 'planned') {
+      if (jobs.activeJob?.id === id) jobs.activeJob = null
+      discardJob(id).catch(() => {
+        // carrera con otro cliente (ya ejecutado o descartado): el WS manda
+      })
+    }
   }
 
   // "Organizar más": suelta el job terminado y refresca el input (el job lo
   // vació o lo dejó con los fallos — la verdad está en el server)
   function reset() {
+    composeStep.value = 'files'
     currentJobId.value = null
     jobSnapshot.value = null
     dismissedJobId.value = null
@@ -311,7 +353,17 @@ export const useOrganizeStore = defineStore('organize', () => {
     (job) => {
       if (!job) return
       if (currentJobId.value === null) {
-        if (job.id === dismissedJobId.value) return
+        if (job.id === dismissedJobId.value) {
+          // dejado atrás mientras aún se planificaba: en cuanto es
+          // descartable, se descarta, en vez de quedarse como plan pendiente
+          if (job.status === 'planned') {
+            jobs.activeJob = null
+            discardJob(job.id).catch(() => {
+              // carrera con otro cliente: el WS manda
+            })
+          }
+          return
+        }
         currentJobId.value = job.id
         setFromPath(job.dest_path)
       }
@@ -360,6 +412,8 @@ export const useOrganizeStore = defineStore('organize', () => {
 
   return {
     // estado
+    composeStep,
+    wizardStep,
     destSegments,
     options,
     destPath,
@@ -372,6 +426,8 @@ export const useOrganizeStore = defineStore('organize', () => {
     executing,
     cancelling,
     // composición
+    goToFiles,
+    goToDestination,
     addSegment,
     removeSegment,
     removeLastSegment,

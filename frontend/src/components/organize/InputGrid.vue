@@ -1,14 +1,14 @@
 <script setup lang="ts">
-// Grid del input (etapa 1 del flujo Organizar): 3 columnas en móvil / 5 en
-// desktop de thumbs cuadrados lazy, strip de aviso si hay archivos sin
-// clasificar, refresh manual y estado vacío que cruza a /upload. Tap en una
-// celda → sheet de detalle (preview + probe + borrar). El folder puede tener
+// Grid de la bandeja (paso «Archivos» del asistente): 3 columnas en móvil / 5
+// en desktop de thumbs cuadrados lazy y strip de aviso si hay archivos sin
+// clasificar. Tap en una celda → sheet de detalle (preview + probe + borrar).
+// La cabecera (recuento, recargar) y el estado vacío (la zona de subida) los
+// pone FilesStep. El folder puede tener
 // miles de archivos: se pagina con scroll infinito (un sentinel bajo la grid
 // dispara loadMore cuando entra en viewport).
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
-import { AuButton, AuEmptyState, AuIcon, AuSpinner } from 'audhumla'
+import { AuIcon, AuSpinner } from 'audhumla'
 
 import { useInputStore } from '@/stores/input'
 import type { InputFile } from '@/types/api'
@@ -19,18 +19,11 @@ import InputCard from './InputCard.vue'
 import InputFileSheet from './InputFileSheet.vue'
 
 const { t } = useI18n()
-const router = useRouter()
 const input = useInputStore()
 
 const selected = ref<InputFile | null>(null)
 
-function refresh() {
-  input.refresh().catch(toastApiError)
-}
 
-function goUpload() {
-  router.push({ name: 'upload' })
-}
 
 // ---- scroll infinito: sentinel + IntersectionObserver ----
 // el sentinel vive justo bajo la grid; cuando entra en viewport (con 400px de
@@ -69,26 +62,6 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col gap-3">
-    <!-- cabecera de la grid: contador de archivos + refresh manual (el WS
-         input-changed ya refresca solo; esto es el cinturón y tirantes para
-         cuando alguien toca el folder por SSH/Samba) -->
-    <div class="flex items-center justify-between gap-3">
-      <!-- el contador es el TOTAL real del folder (input.total), no los
-           archivos cargados en esta página: con paginación files.length solo
-           es la tanda visible, no el recuento verdadero -->
-      <span class="au-metric text-sm text-ink-muted" data-testid="input-count">
-        {{ t('organize.fileCount', input.total) }}
-      </span>
-      <AuButton
-        variant="secondary"
-        size="md"
-        data-testid="input-refresh"
-        :loading="input.loading"
-        @click="refresh"
-      >
-        {{ t('organize.refresh') }}
-      </AuButton>
-    </div>
 
     <!-- strip de aviso: n archivos no clasificables por extensión — al
          organizar irán al fallback _unknown/ (nunca más archivos abandonados
@@ -104,18 +77,11 @@ onBeforeUnmount(() => {
 
     <!-- primer load: spinner, no el estado vacío en falso -->
     <div v-if="input.loading && !input.loaded" class="flex justify-center py-10">
-      <AuSpinner :label="$t('common.loading')" class="text-accent size-9" />
+      <AuSpinner :label="$t('common.loading')" size="2xl" class="text-accent" />
     </div>
 
-    <AuEmptyState v-else-if="input.files.length === 0" :icon="icons['folder-open']" :title="t('organize.empty')">
-      <template #actions>
-        <AuButton variant="primary" data-testid="input-empty-upload" @click="goUpload">
-          {{ t('organize.emptyAction') }}
-        </AuButton>
-      </template>
-    </AuEmptyState>
 
-    <template v-else>
+    <template v-else-if="input.files.length > 0">
       <div class="grid grid-cols-3 gap-2 sm:grid-cols-5" data-testid="input-grid">
         <InputCard v-for="file in input.files" :key="file.path" :file="file" @open="selected = file" />
       </div>

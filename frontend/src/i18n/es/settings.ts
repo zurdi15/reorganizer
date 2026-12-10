@@ -63,6 +63,8 @@ export const settings = {
     test: 'Probar conexión',
     connected: 'Conectado · Immich {version}',
     library: 'Librería externa',
+    // sin conexión probada, el selector solo conoce el id guardado
+    libraryHint: 'Prueba la conexión para elegir entre tus librerías.',
     save: 'Guardar',
     saved: 'Ajustes de Immich guardados.',
   },

@@ -4,6 +4,51 @@
 export const organize = {
   title: 'Organizar',
   refresh: 'Actualizar',
+  steps: {
+    label: 'Pasos para organizar',
+    files: 'Archivos',
+    destination: 'Destino',
+    review: 'Revisar',
+    organize: 'Organizar',
+  },
+  files: {
+    intro: 'Sube fotos y vídeos a la bandeja, o sigue con los que ya hay.',
+    inbox: 'En la bandeja',
+    next: 'Elegir destino',
+  },
+  destination: {
+    intro: 'Elige la carpeta de destino. Dentro, cada archivo irá a la subcarpeta de su regla.',
+    explain: 'Irán a {path}/ y, dentro, a la subcarpeta de su regla.',
+    back: 'Atrás',
+    next: 'Previsualizar',
+    waitingUploads: 'Esperando a que terminen las subidas ({done}/{total})',
+  },
+  review: {
+    summary: 'sin archivos → {path}/ | 1 archivo → {path}/ | {n} archivos → {path}/',
+    options: 'Cómo organizarlos',
+    // resumen plegado de las opciones: «Mover · renombrar duplicados»
+    optionsSummary: '{mode} · {strategy}',
+    summaryMode: { move: 'Mover', copy: 'Copiar' },
+    summaryStrategy: {
+      rename: 'renombrar duplicados',
+      skip: 'saltar duplicados',
+      overwrite: 'sobrescribir duplicados',
+    },
+    defaults: 'Por defecto',
+    customized: 'Solo esta vez',
+    defaultsHint: 'Lo que cambies aquí vale solo para esta organización. Los valores por defecto están en Ajustes.',
+    groups: 'Dónde irá cada archivo',
+    back: 'Atrás',
+    modeHint: {
+      move: 'Los archivos salen de la bandeja.',
+      copy: 'Los archivos se copian y siguen también en la bandeja.',
+    },
+    strategyHint: {
+      rename: 'Si el nombre ya existe en el destino, se guarda como «nombre (1)».',
+      skip: 'Si el nombre ya existe en el destino, ese archivo no se toca.',
+      overwrite: 'Si el nombre ya existe en el destino, se reemplaza.',
+    },
+  },
   fileCount: 'sin archivos | 1 archivo | {n} archivos',
   // resumen por kind en la cabecera (badges)
   summaryPhotos: '0 fotos | 1 foto | {n} fotos',
@@ -13,8 +58,6 @@ export const organize = {
   // real de la carpeta), no se traduce
   unknownStrip:
     'Sin avisos | 1 archivo sin clasificar irá a _unknown/ al organizar | {n} archivos sin clasificar irán a _unknown/ al organizar',
-  empty: 'El input está vacío. Sube fotos o vídeos para empezar.',
-  emptyAction: 'Subir archivos',
   // fila bajo la grid mientras el scroll infinito trae la siguiente página
   loadingMore: 'Cargando más…',
   kinds: {
@@ -32,10 +75,10 @@ export const organize = {
     camera: 'Cámara',
     rule: 'Regla',
     noRule: 'Sin regla → _unknown/',
-    delete: 'Borrar del input',
+    delete: 'Borrar de la bandeja',
     deleteWarning: 'Se borrará del disco. Esto no se puede deshacer.',
     deleteConfirm: 'Confirmar borrado',
-    deleted: 'Archivo borrado del input.',
+    deleted: 'Archivo borrado de la bandeja.',
   },
   // etapa compose: path builder por segmentos
   builder: {
@@ -60,16 +103,8 @@ export const organize = {
     willCreate: 'se creará',
     open: 'Abrir {name}',
   },
-  // barra fija de la etapa compose (la ruta elegida + el CTA, siempre a mano
-  // por muy larga que se ponga la grid del input)
-  bar: {
-    noDest: 'Elige un destino',
-    edit: 'Editar el destino',
-  },
-  previewCta: 'Previsualizar',
-  // etapa plan: dry-run + preview agrupada
+  // paso Revisar: dry-run + plan agrupado
   plan: {
-    title: 'Plan',
     planning: 'Planificando…',
     planningProgress: '{scanned}/{total} analizados',
     itemsLoading: 'Cargando el plan…',
@@ -78,13 +113,9 @@ export const organize = {
     collisionWarning:
       'Sin duplicados | 1 duplicado previsto → {strategy} | {n} duplicados previstos → {strategy}',
     rootGroup: './',
-    organizeCta: 'Organizar…',
-    back: 'Volver',
   },
-  // sheet de confirmación previa a ejecutar
+  // opciones de la ejecución y el botón que la lanza (paso Revisar)
   confirm: {
-    title: 'Confirmar',
-    summary: 'sin archivos → {path} | 1 archivo → {path} | {n} archivos → {path}',
     mode: 'Modo',
     modeMove: 'Mover',
     modeCopy: 'Copiar',
@@ -106,6 +137,7 @@ export const organize = {
     cancel: 'Cancelar trabajo',
   },
   result: {
+    title: 'Resultado',
     completed: 'Completado',
     completed_with_errors: 'Completado con errores',
     cancelled: 'Cancelado',
@@ -113,7 +145,7 @@ export const organize = {
     interrupted: 'Interrumpido',
     discarded: 'Descartado',
     summary: 'sin archivos organizados | 1 archivo organizado | {n} archivos organizados',
-    immichPending: 'Immich…',
+    immichPending: 'Avisando a Immich…',
     immichOk: 'Immich ok',
     immichFailed: 'Immich falló',
     immichSkipped: 'Immich omitido',

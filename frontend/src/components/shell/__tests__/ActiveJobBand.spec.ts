@@ -57,6 +57,17 @@ describe('ActiveJobBand', () => {
     await band.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.name).toBe('organize')
+    // allí el asistente ya enseña el progreso: la banda sobra
+    expect(wrapper.find('[data-testid="active-job-band"]').exists()).toBe(false)
+  })
+
+  // un plan calculado no está organizando nada todavía: espera a que alguien
+  // lo revise (antes decía «Organizando · 0/39»)
+  it('a planned job reads as a plan waiting for review', async () => {
+    const { wrapper, jobs } = await mountBand()
+    jobs.activeJob = makeJob({ status: 'planned', done: 0, skipped: 0, total: 39 })
+    await nextTick()
+    expect(wrapper.get('[data-testid="active-job-band"]').text()).toBe('Plan listo para revisar · 39 archivos')
   })
 
   it('during planning shows plan-progress (or the idle label before the first tick)', async () => {

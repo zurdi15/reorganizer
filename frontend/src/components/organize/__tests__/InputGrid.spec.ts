@@ -101,8 +101,6 @@ describe('InputGrid', () => {
       '/api/v1/input/preview?path=sub%2Fa%20b.jpg&thumb=1&v=1785535200',
     )
     expect(thumbs[1].attributes('src')).toContain('&thumb=1')
-
-    expect(wrapper.get('[data-testid="input-count"]').text()).toBe('3 archivos')
   })
 
   it('shows the warning strip only when unknown > 0', async () => {
@@ -114,37 +112,12 @@ describe('InputGrid', () => {
     expect(wrapper.find('[data-testid="unknown-strip"]').exists()).toBe(false)
   })
 
-  it('renders the empty state with a link to /upload when the input is empty', async () => {
+  // el vacío lo cuenta el paso Archivos (la zona de subida a lo grande)
+  it('renders nothing of its own when the input is empty', async () => {
     const { wrapper } = await mountGrid({ files: [], summary: { photo: 0, video: 0, unknown: 0, total: 0 } })
 
     expect(wrapper.find('[data-testid="input-grid"]').exists()).toBe(false)
-    const action = wrapper.get('[data-testid="input-empty-upload"]')
-    await action.trigger('click')
-    // /upload es una ruta con carga perezosa: la navegación no termina hasta
-    // que su chunk resuelve (por eso waitFor y no un solo flush)
-    await vi.waitFor(
-      () => {
-        expect(router.currentRoute.value.name).toBe('upload')
-      },
-      { timeout: 5000 },
-    )
-  })
-
-  it('the refresh button re-requests the three input reads', async () => {
-    const { wrapper } = await mountGrid()
-    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>
-    expect(fetchMock).not.toHaveBeenCalled()
-
-    await wrapper.get('[data-testid="input-refresh"]').trigger('click')
-    await flushPromises()
-
-    const urls = fetchMock.mock.calls.map(([url]) => url)
-    // el listado se pide paginado a la página 1 (offset=0, limit=PAGE_SIZE)
-    expect(urls).toEqual([
-      '/api/v1/input/files?limit=200&offset=0',
-      '/api/v1/input/summary',
-      '/api/v1/input/dates',
-    ])
+    expect(wrapper.find('[data-testid="unknown-strip"]').exists()).toBe(false)
   })
 
   it('renders the scroll sentinel + spinner only while more pages remain, and drops them once fully loaded', async () => {
@@ -152,8 +125,6 @@ describe('InputGrid', () => {
     const { wrapper } = await mountGrid({ total: 5 })
     expect(wrapper.find('[data-testid="input-sentinel"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="input-loading-more"]').exists()).toBe(false)
-    // el contador muestra el TOTAL del folder (5), no los 3 cargados
-    expect(wrapper.get('[data-testid="input-count"]').text()).toBe('5 archivos')
 
     // todo cargado → ni sentinel ni fila de carga
     const { wrapper: full } = await mountGrid({ total: 3 })

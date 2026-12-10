@@ -105,6 +105,7 @@ export const useJobsStore = defineStore('jobs', () => {
         const job = activeJob.value
         if (job && job.id === message.data.job_id) {
           job.status = message.data.status
+          if (message.data.total !== undefined) job.total = message.data.total
           if (!ACTIVE_STATUSES.includes(job.status)) setActiveJob(null)
           else if (job.status !== 'planning') planProgress.value = null
         } else if (ACTIVE_STATUSES.includes(message.data.status)) {

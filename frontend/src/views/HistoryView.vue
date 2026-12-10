@@ -10,6 +10,7 @@ import { AuButton, AuEmptyState, AuField, AuIcon, AuInput, AuSelect, AuSpinner }
 
 import JobCard from '@/components/history/JobCard.vue'
 import { useJobsStore } from '@/stores/jobs'
+import type { JobStatus } from '@/types/api'
 import { toastApiError } from '@/utils/apiErrors'
 import { icons } from '@/lib/icons'
 
@@ -22,8 +23,23 @@ const jobs = useJobsStore()
 const loadFailed = ref(false)
 const statusFilter = ref('all')
 const query = ref('')
+// «Todos» deja fuera los planes descartados: previsualizaciones que nunca se
+// ejecutaron (cada «Atrás» desde Revisar deja uno). Siguen a mano con su
+// propio filtro. «En curso» abarca los tres estados vivos.
+const LIVE: readonly JobStatus[] = ['planning', 'planned', 'running']
+function matchesStatus(status: JobStatus): boolean {
+  switch (statusFilter.value) {
+    case 'all':
+      return status !== 'discarded'
+    case 'running':
+      return LIVE.includes(status)
+    default:
+      return status === statusFilter.value
+  }
+}
+
 const filteredHistory = computed(() => jobs.history.filter((job) => {
-  const statusOk = statusFilter.value === 'all' || job.status === statusFilter.value
+  const statusOk = matchesStatus(job.status)
   const q = query.value.trim().toLocaleLowerCase()
   return statusOk && (!q || job.dest_path.toLocaleLowerCase().includes(q))
 }))
@@ -34,6 +50,7 @@ const statusOptions = computed(() => [
   { value: 'failed', label: t('history.status.failed') },
   { value: 'cancelled', label: t('history.status.cancelled') },
   { value: 'running', label: t('history.status.inProgress') },
+  { value: 'discarded', label: t('history.status.discarded') },
 ])
 
 async function load() {
@@ -62,22 +79,21 @@ function onEmptyAction() {
       <h1 class="font-display font-semibold uppercase tracking-wider text-lg">
         {{ t('history.title') }}
       </h1>
-      <!-- no hay icono "refresh" dedicado en el set: history (flecha
-           circular) comunica lo mismo aquí -->
+      <!-- cargando, el spinner ocupa el sitio del icono: el botón no cambia
+           de tamaño ni de forma -->
       <AuButton
-        variant="secondary"
+        :icon="icons.refresh"
         :loading="jobs.historyLoading"
         :aria-label="t('history.refresh')"
         data-testid="history-refresh"
         @click="load"
       >
-        <AuIcon :icon="icons.refresh" />
         <span class="hidden sm:inline">{{ t('history.refresh') }}</span>
       </AuButton>
     </header>
     <div class="mb-4 grid gap-2 sm:grid-cols-[1fr_12rem]">
       <AuField :label="t('history.filters.search')" hide-label>
-        <AuInput v-model="query" type="search" :placeholder="t('history.filters.search')" data-testid="history-search" />
+        <AuInput v-model="query" type="search" clearable :placeholder="t('history.filters.search')" data-testid="history-search" />
       </AuField>
       <AuSelect v-model="statusFilter" :items="statusOptions" :label="t('history.filters.status')" />
     </div>
@@ -94,7 +110,7 @@ function onEmptyAction() {
     </RouterLink>
 
     <div v-if="jobs.historyLoading && jobs.history.length === 0" class="flex justify-center py-10">
-      <AuSpinner :label="$t('common.loading')" class="text-accent size-9" />
+      <AuSpinner :label="$t('common.loading')" size="2xl" class="text-accent" />
     </div>
 
     <AuEmptyState

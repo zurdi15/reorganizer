@@ -11,7 +11,7 @@
 // sola: el nombre por el medio, el mensaje de estado con ellipsis.
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuButton, AuIcon, AuProgress } from 'audhumla'
+import { AuIcon, AuIconButton, AuProgress } from 'audhumla'
 
 import type { UploadItem } from '@/stores/uploads'
 import { formatBytes, middleTruncate } from '@/utils/format'
@@ -84,9 +84,13 @@ const errorText = computed(() => {
           class="truncate text-ink-faint"
           data-testid="item-metrics"
         >
-          {{ (item.metrics.speedBps / 1024 / 1024).toFixed(1) }} MB/s ·
-          {{ (item.metrics.durationMs / 1000).toFixed(1) }}s ·
-          {{ item.metrics.retries }} retries
+          {{
+            t('upload.queue.metrics', {
+              speed: (item.metrics.speedBps / 1024 / 1024).toFixed(1),
+              seconds: (item.metrics.durationMs / 1000).toFixed(1),
+              n: item.metrics.retries,
+            }, item.metrics.retries)
+          }}
         </span>
         <span v-if="item.status === 'canceled'" class="truncate text-ink-faint" data-testid="item-canceled">
           {{ t('upload.queue.canceled') }}
@@ -142,26 +146,21 @@ const errorText = computed(() => {
         data-testid="status-error"
         class="text-danger"
       />
-      <AuButton
-        variant="secondary"
+      <AuIconButton
         v-if="item.status === 'error' || item.status === 'canceled'"
-        size="md"
-        :aria-label="t('common.retry')"
+        variant="secondary"
+        :icon="icons.refresh"
+        :label="t('common.retry')"
         data-testid="retry-btn"
         @click="emit('retry', item.id)"
-      >
-        <AuIcon :icon="icons.refresh" size="lg" />
-      </AuButton>
-      <AuButton
-        variant="secondary"
+      />
+      <AuIconButton
         v-if="item.status === 'queued' || item.status === 'uploading'"
-        size="md"
-        :aria-label="t('common.cancel')"
+        :icon="icons.x"
+        :label="t('common.cancel')"
         data-testid="cancel-btn"
         @click="emit('cancel', item.id)"
-      >
-        <AuIcon :icon="icons.x" size="lg" />
-      </AuButton>
+      />
     </div>
   </li>
 </template>

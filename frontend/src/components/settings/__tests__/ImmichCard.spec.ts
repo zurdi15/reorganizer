@@ -53,6 +53,7 @@ afterEach(() => {
 
 describe('ImmichCard', () => {
   it('seeds the form from the store, with the api key shown MASKED', () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(LIBRARIES)))
     const { wrapper } = mountCard({
       ...SETTINGS,
       immich_enabled: true,
@@ -68,6 +69,28 @@ describe('ImmichCard', () => {
     expect(
       wrapper.find('[data-testid="immich-enabled"]').attributes('aria-checked'),
     ).toBe('true')
+  })
+
+  // con Immich ya configurado, el selector enseña el NOMBRE de la librería
+  // guardada (y su id debajo), no un id largo a secas
+  it('loads the libraries on its own when Immich is already configured', async () => {
+    const fetchMock = vi.fn(async (_url: string) => jsonResponse(LIBRARIES))
+    vi.stubGlobal('fetch', fetchMock)
+    const { wrapper } = mountCard({
+      ...SETTINGS,
+      immich_url: 'http://immich.local',
+      immich_api_key: '****9999',
+      immich_library_id: 'lib1',
+    })
+    await flushPromises()
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/settings/immich/libraries')
+    expect(wrapper.get('button[data-testid="immich-library"]').text()).toContain('Fotos familia')
+    await wrapper.get('button[data-testid="immich-library"]').trigger('click')
+    await flushPromises()
+    const first = document.querySelector('[role="option"]')
+    expect(first?.textContent).toContain('lib1')
   })
 
   it('test-connection success: shows the version, persists credentials and fills the library select', async () => {
@@ -106,9 +129,9 @@ describe('ImmichCard', () => {
     // el AuSelect ofrece las librerías reales
     await wrapper.find('button[data-testid="immich-library"]').trigger('click')
     await flushPromises()
+    // nombre, con el id debajo como segunda línea
     const options = [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent?.trim())
-    expect(options).toContain('Fotos familia')
-    expect(options).toContain('Backup')
+    expect(options).toEqual(['Fotos familialib1', 'Backuplib2'])
   })
 
   it('selecting a library and saving persists the whole immich block', async () => {

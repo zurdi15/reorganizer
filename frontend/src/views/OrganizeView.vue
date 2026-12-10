@@ -1,22 +1,19 @@
 <script setup lang="ts">
-// Vista Organizar (fase 12): orquestador FINO de la máquina de etapas del
-// store organize — compose (input + destino + CTA) → plan → running/done.
-// Todo el peso vive en los componentes y el store; si hay un job vivo al
-// entrar (state-sync), el store lo adopta solo y esta vista aterriza directa
-// en la etapa correcta.
-import { onMounted, useTemplateRef } from 'vue'
+// Vista Organizar: el asistente de cuatro pasos sobre la máquina de etapas del
+// store organize — archivos (subir + bandeja) → destino → revisar el plan →
+// organizar. El paso sale del store: si al entrar hay un job vivo
+// (state-sync), el store lo adopta y la vista aterriza directa en su paso.
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { AuCard, AuChip } from 'audhumla'
+import { AuSteps } from 'audhumla'
 
-import ComposeActionBar from '@/components/organize/ComposeActionBar.vue'
-import DestinationBuilder from '@/components/organize/DestinationBuilder.vue'
-import InputGrid from '@/components/organize/InputGrid.vue'
+import DestinationStep from '@/components/organize/DestinationStep.vue'
+import FilesStep from '@/components/organize/FilesStep.vue'
 import JobProgressPanel from '@/components/organize/JobProgressPanel.vue'
-import PlanPreview from '@/components/organize/PlanPreview.vue'
-import SuggestionChips from '@/components/organize/SuggestionChips.vue'
+import ReviewStep from '@/components/organize/ReviewStep.vue'
 import { useInputStore } from '@/stores/input'
-import { useOrganizeStore } from '@/stores/organize'
+import { useOrganizeStore, type WizardStep } from '@/stores/organize'
 import { toastApiError } from '@/utils/apiErrors'
 
 const { t } = useI18n()
@@ -25,12 +22,21 @@ const router = useRouter()
 const input = useInputStore()
 const organize = useOrganizeStore()
 
-// el compositor de destino, para poder traerlo a pantalla desde la barra fija
-// (con la grid cargada de páginas puede haber quedado muy arriba)
-const destCard = useTemplateRef<HTMLElement>('destCard')
+const steps = computed(() =>
+  (['files', 'destination', 'review', 'organize'] as const).map((value) => ({
+    value,
+    label: t(`organize.steps.${value}`),
+  })),
+)
 
-function scrollToDest() {
-  destCard.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+// atrás desde los pasos hechos: con el plan en pie, volver lo descarta
+const navigable = computed(() => organize.stage === 'compose' || organize.stage === 'plan')
+
+function goTo(step: WizardStep) {
+  if (step !== 'files' && step !== 'destination') return
+  if (organize.stage === 'plan') organize.backToCompose(step)
+  else if (step === 'files') organize.goToFiles()
+  else organize.goToDestination()
 }
 
 onMounted(() => {
@@ -47,46 +53,26 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+  <section class="flex flex-1 flex-col gap-4">
+    <header class="flex flex-col gap-3">
       <h1 class="font-display text-lg font-semibold uppercase tracking-wider">
         {{ t('organize.title') }}
       </h1>
-      <!-- resumen por kind: el lenguaje foto↔ámbar / vídeo↔cobalto del
-           sistema; unknown solo si existe (en danger, como el strip) -->
-      <div v-if="input.summary" class="flex flex-wrap items-center gap-2" data-testid="input-summary">
-        <AuChip size="sm" tone="accent">{{ t('organize.summaryPhotos', input.summary.photo) }}</AuChip>
-        <AuChip size="sm" tone="accent-2">{{ t('organize.summaryVideos', input.summary.video) }}</AuChip>
-        <AuChip size="sm" v-if="input.summary.unknown > 0" tone="danger">
-          {{ t('organize.summaryUnknown', input.summary.unknown) }}
-        </AuChip>
-      </div>
-    </div>
+      <AuSteps
+        :steps="steps"
+        :current="organize.wizardStep"
+        :complete="organize.stage === 'done'"
+        :navigable="navigable"
+        :label="t('organize.steps.label')"
+        data-testid="organize-steps"
+        @select="goTo"
+      />
+    </header>
 
-    <!-- etapa compose: componer el destino (ARRIBA: es la acción) y revisar
-         el lote debajo (contexto). El orden es deliberado — con miles de
-         archivos la grid crece sin fin con el scroll infinito, y cualquier
-         cosa colocada tras ella queda inalcanzable en la práctica. -->
-    <template v-if="organize.stage === 'compose'">
-      <div ref="destCard">
-        <AuCard :title="t('organize.builder.title')">
-          <div class="flex flex-col gap-3">
-            <DestinationBuilder />
-            <SuggestionChips />
-          </div>
-        </AuCard>
-      </div>
-
-      <InputGrid />
-
-      <!-- CTA siempre a mano, pegado abajo, con la ruta elegida a la vista -->
-      <ComposeActionBar @edit="scrollToDest" />
-    </template>
-
-    <!-- etapa plan: preview del dry-run (incluye la RunConfirmSheet) -->
-    <PlanPreview v-else-if="organize.stage === 'plan'" />
-
-    <!-- etapas running/done -->
+    <!-- un paso por pantalla, cada uno con su barra de acciones al pie -->
+    <FilesStep v-if="organize.wizardStep === 'files'" />
+    <DestinationStep v-else-if="organize.wizardStep === 'destination'" />
+    <ReviewStep v-else-if="organize.wizardStep === 'review'" />
     <JobProgressPanel v-else />
   </section>
 </template>

@@ -9,7 +9,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AuButton, AuCard, AuChip, AuIcon, AuProgress, AuSpinner } from 'audhumla'
+import { AuActionBar, AuButton, AuCard, AuChip, AuIcon, AuProgress, AuSpinner } from 'audhumla'
 
 import { useJobsStore } from '@/stores/jobs'
 import { useOrganizeStore } from '@/stores/organize'
@@ -111,7 +111,13 @@ function logKey(event: LogEvent, index: number): string {
 </script>
 
 <template>
-  <AuCard :title="running ? t('organize.progress.title') : t('organize.title')">
+  <div class="flex flex-1 flex-col gap-4">
+  <!-- la tarjeta llena el alto hasta la barra; el registro se queda con lo
+       que sobre y hace scroll dentro, sin alargar la página -->
+  <AuCard
+    class="flex min-h-0 flex-1 flex-col"
+    :title="running ? t('organize.progress.title') : t('organize.result.title')"
+  >
     <!-- ejecución en vivo -->
     <div v-if="running" class="flex flex-col gap-3" data-testid="job-running">
       <div class="flex items-center justify-between gap-2">
@@ -120,7 +126,7 @@ function logKey(event: LogEvent, index: number): string {
         </span>
       </div>
       <div class="flex items-center gap-3">
-        <AuProgress :value="processed" :max="job?.total || 1" :label="t('organize.progress.title')" />
+        <AuProgress :value="processed" :max="job?.total || 1" :label="t('organize.progress.title')" size="md" />
         <span class="au-metric shrink-0 text-sm text-ink-muted">{{ percent }}%</span>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -161,14 +167,13 @@ function logKey(event: LogEvent, index: number): string {
         </p>
 
         <div v-if="immichState" class="flex items-center gap-2" data-testid="immich-chip">
-          <AuChip size="sm" v-if="immichState === 'pending'" tone="neutral" data-testid="immich-pending">
-            <AuSpinner :label="$t('common.loading')" class="text-accent" />
+          <AuChip size="sm" v-if="immichState === 'pending'" tone="accent-2" dot live data-testid="immich-pending">
             {{ t('organize.result.immichPending') }}
           </AuChip>
-          <AuChip size="sm" v-else-if="immichState === 'ok'" tone="success" data-testid="immich-ok">
+          <AuChip size="sm" v-else-if="immichState === 'ok'" tone="success" :icon="icons.check" data-testid="immich-ok">
             {{ t('organize.result.immichOk') }}
           </AuChip>
-          <AuChip size="sm" v-else-if="immichState === 'failed'" tone="danger" data-testid="immich-failed">
+          <AuChip size="sm" v-else-if="immichState === 'failed'" tone="danger" :icon="icons.warning" data-testid="immich-failed">
             {{ t('organize.result.immichFailed') }}
           </AuChip>
           <!-- skipped: Immich sin configurar — el chip lleva a Ajustes -->
@@ -179,7 +184,7 @@ function logKey(event: LogEvent, index: number): string {
             data-testid="immich-skipped"
             @click="router.push({ name: 'settings' })"
           >
-            <AuChip size="sm" tone="neutral">{{ t('organize.result.immichSkipped') }} →</AuChip>
+            <AuChip size="sm" tone="neutral" :icon-end="icons['arrow-right']">{{ t('organize.result.immichSkipped') }}</AuChip>
           </button>
         </div>
       </template>
@@ -191,11 +196,14 @@ function logKey(event: LogEvent, index: number): string {
 
     <!-- log del ring (texto plano, errores en danger) — visible en running y
          done mientras haya eventos -->
-    <div v-if="logEvents.length > 0" class="mt-3 flex flex-col gap-1.5">
+    <div v-if="logEvents.length > 0" class="mt-3 flex min-h-0 flex-1 flex-col gap-1.5">
       <span class="font-display text-2xs uppercase tracking-wider text-ink-faint">
         {{ t('organize.progress.log') }}
       </span>
-      <ul class="max-h-64 overflow-y-auto rounded-ctl border border-line bg-canvas p-2" data-testid="job-log">
+      <ul
+        class="min-h-40 flex-1 basis-0 overflow-y-auto overscroll-contain rounded-ctl border border-line bg-canvas p-2"
+        data-testid="job-log"
+      >
         <li
           v-for="(event, i) in logEvents"
           :key="logKey(event, i)"
@@ -207,36 +215,27 @@ function logKey(event: LogEvent, index: number): string {
       </ul>
     </div>
 
-    <div class="mt-3">
-      <AuButton
-        variant="secondary"
-        tone="danger"
-        v-if="running"
-        block
-        :loading="organize.cancelling"
-        data-testid="job-cancel"
-        @click="organize.cancel()"
-      >
-        {{ t('organize.progress.cancel') }}
-      </AuButton>
-      <div v-else class="flex flex-col gap-2 sm:flex-row">
-        <AuButton
-          variant="secondary"
-          class="sm:flex-1"
-          data-testid="job-to-history"
-          @click="router.push({ name: 'history' })"
-        >
-          {{ t('organize.result.toHistory') }}
-        </AuButton>
-        <AuButton
-          variant="primary"
-          class="sm:flex-1"
-          data-testid="job-organize-more"
-          @click="organize.reset()"
-        >
-          {{ t('organize.result.organizeMore') }}
-        </AuButton>
-      </div>
-    </div>
   </AuCard>
+
+  <AuActionBar class="-mx-4">
+    <AuButton
+      v-if="running"
+      variant="secondary"
+      tone="danger"
+      :loading="organize.cancelling"
+      data-testid="job-cancel"
+      @click="organize.cancel()"
+    >
+      {{ t('organize.progress.cancel') }}
+    </AuButton>
+    <template v-else>
+      <AuButton data-testid="job-to-history" @click="router.push({ name: 'history' })">
+        {{ t('organize.result.toHistory') }}
+      </AuButton>
+      <AuButton variant="primary" data-testid="job-organize-more" @click="organize.reset()">
+        {{ t('organize.result.organizeMore') }}
+      </AuButton>
+    </template>
+  </AuActionBar>
+  </div>
 </template>

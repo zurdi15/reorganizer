@@ -60,6 +60,7 @@ export const settings = {
     test: 'Test connection',
     connected: 'Connected · Immich {version}',
     library: 'External library',
+    libraryHint: 'Test the connection to pick one of your libraries.',
     save: 'Save',
     saved: 'Immich settings saved.',
   },

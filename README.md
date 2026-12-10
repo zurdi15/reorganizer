@@ -23,9 +23,10 @@ Reorganizer is a self-hosted web frontend to organize photos and videos. You upl
 - **No duplicate uploads** — if the file already exists in the inbox by name, it is skipped (by default) instead of being saved as `photo (1).jpg` — and its bytes are not uploaded. Configurable in Settings (skip / rename).
 - **Free destination path** — `2025/08/croatia`, `2025/diary`, whatever you want. EXIF suggests year/month for the batch; you compose the path with autocompletion from the existing tree. No structure is ever forced.
 - **Configurable classification rules** — an editor in Settings: by type, orientation, filename pattern, or camera. By default it reproduces `photo/` + `video/{horizontal|vertical}/{phone|drone/mini3}` with fixed DJI detection (works with `DJI_0001.MP4` and camera metadata).
+- **One guided flow** — upload, pick the destination, review the plan, organize: four steps on one screen, with the actions always within thumb's reach.
 - **Always dry-run first** — first it plans (reading EXIF/ffprobe for each file) and you can see the full plan — duplicate warnings and files without a rule (`_unknown/`) — before executing.
 - **Persistent jobs** — SQLite-backed history with per-file result, cancellation, recovery after restart, live progress over WebSocket.
-- **Smart duplicate handling** — if the destination already has an identical file (hash), move mode removes it from input; if it differs, you choose the strategy (rename / skip / overwrite).
+- **Smart duplicate handling** — if the destination already has an identical file (hash), move mode removes it from input; if it differs, you choose the strategy (rename / skip / overwrite): a default in Settings, changeable for a single run.
 - **Immich** — when a job finishes, it triggers scanning of your external library through the API (URL + API key in Settings, with connection test and library selector).
 
 <!-- Screenshots: drop PNGs into docs/screenshots/ and uncomment this section.

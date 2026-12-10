@@ -32,7 +32,7 @@ onMounted(load)
 
 <template>
   <AuCard :title="t('settings.status.title')" data-testid="system-status">
-    <div v-if="loading" class="flex justify-center py-4"><AuSpinner :label="$t('common.loading')" class="text-accent size-6" /></div>
+    <div v-if="loading" class="flex justify-center py-4"><AuSpinner :label="$t('common.loading')" size="xl" class="text-accent" /></div>
     <div v-else class="grid gap-3 sm:grid-cols-3">
       <div>
         <p class="text-xs text-ink-faint">{{ t('settings.status.version') }}</p>

@@ -2,10 +2,11 @@
 // Grupo colapsable de la preview del plan: subcarpeta destino + contador en
 // cabecera; filas con mini-thumb, origen → destino relativo en mono. Todo
 // nombre de archivo se renderiza como NODO DE TEXTO (anti-XSS, el pecado
-// documentado del Reorganizer viejo). Colapsado por defecto (mobile-first).
+// documentado del Reorganizer viejo). Colapsado por defecto (mobile-first);
+// las filas se montan al abrirlo por primera vez (AuDisclosure lazy).
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AuIcon } from 'audhumla'
+import { AuDisclosure, AuIcon } from 'audhumla'
 
 import { inputThumbUrl } from '@/api/input'
 import type { JobItem } from '@/types/api'
@@ -15,7 +16,6 @@ import { icons, type IconName } from '@/lib/icons'
 const props = defineProps<{ group: PlanGroup }>()
 const { t } = useI18n()
 
-const open = ref(false)
 
 // thumbs rotas (o media_type desconocido) caen a icono, nunca al icono roto
 // del navegador
@@ -40,30 +40,15 @@ const label = computed(() => props.group.subfolder || t('organize.plan.rootGroup
 </script>
 
 <template>
-  <div class="rounded-ctl border border-line bg-canvas">
-    <button
-      type="button"
-      class="flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left"
-      :aria-expanded="open ? 'true' : 'false'"
-      data-testid="plan-group-toggle"
-      @click="open = !open"
-    >
-      <span class="flex min-w-0 items-center gap-2">
-        <AuIcon :icon="icons.folder" class="shrink-0 text-ink-faint" />
-        <span class="au-metric truncate text-sm text-ink" data-testid="plan-group-name">{{ label }}</span>
-      </span>
-      <span class="flex shrink-0 items-center gap-2">
-        <span class="au-metric text-sm text-ink-muted" data-testid="plan-group-count">
-          {{ t('organize.fileCount', group.rows.length) }}
-        </span>
-        <AuIcon
-          :icon="icons['chevron-down']"
-          :class="open && 'rotate-180'"
-          class="text-ink-faint transition-transform"
-        />
-      </span>
-    </button>
-    <ul v-if="open" class="border-t border-line" data-testid="plan-group-rows">
+  <AuDisclosure
+    :icon="icons.folder"
+    :count="t('organize.fileCount', group.rows.length)"
+    data-testid="plan-group"
+  >
+    <template #summary>
+      <span class="au-metric block truncate" data-testid="plan-group-name">{{ label }}</span>
+    </template>
+    <ul class="-mx-3 -my-2" data-testid="plan-group-rows">
       <li
         v-for="row in group.rows"
         :key="row.item.id"
@@ -76,10 +61,10 @@ const label = computed(() => props.group.subfolder || t('organize.plan.rootGroup
           alt=""
           loading="lazy"
           decoding="async"
-          class="h-8 w-8 shrink-0 rounded-inner border border-line object-cover"
+          class="size-8 shrink-0 rounded-inner border border-line object-cover"
           @error="markFailed(row.item.id)"
         />
-        <span v-else class="flex h-8 w-8 shrink-0 items-center justify-center text-ink-faint">
+        <span v-else class="flex size-8 shrink-0 items-center justify-center text-ink-faint">
           <AuIcon :icon="icons[fallbackIcon(row.item)]" />
         </span>
         <span class="au-metric min-w-0 flex-1 truncate text-xs text-ink">{{ row.item.source_path }}</span>
@@ -87,5 +72,5 @@ const label = computed(() => props.group.subfolder || t('organize.plan.rootGroup
         <span class="au-metric min-w-0 flex-1 truncate text-right text-xs text-ink-muted">{{ row.relDest }}</span>
       </li>
     </ul>
-  </div>
+  </AuDisclosure>
 </template>

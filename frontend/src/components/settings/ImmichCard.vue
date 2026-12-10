@@ -47,17 +47,39 @@ function syncFrom(settings: NonNullable<typeof store.settings>) {
   libraryId.value = settings.immich_library_id
 }
 
-// opciones del selector: las librerías reales si ya se cargaron; si no, el
-// id guardado como única opción (para que el select no mienta en blanco)
+// opciones del selector: las librerías reales (nombre, con el id debajo) si
+// ya se cargaron; si no, el id guardado como única opción, para que el select
+// no mienta en blanco
 function libraryOptions() {
   if (libraries.value) {
-    return libraries.value.map((library) => ({ value: library.id, label: library.name }))
+    return libraries.value.map((library) => ({ value: library.id, label: library.name, description: library.id }))
   }
   return libraryId.value ? [{ value: libraryId.value, label: libraryId.value }] : []
 }
 
+// con Immich ya configurado, las librerías se piden solas al entrar: el
+// selector enseña el nombre de la guardada en vez de su id. En silencio: si
+// el servidor no responde, el botón de probar conexión lo contará.
+// Una vez, cuando llegan los ajustes (puede ser después de montar).
+let librariesRequested = false
+watch(
+  () => store.settings,
+  async (settings) => {
+    if (librariesRequested || !settings?.immich_url || !settings.immich_api_key) return
+    librariesRequested = true
+    try {
+      libraries.value = await store.immichLibraries()
+    } catch {
+      // sin conexión: queda el id guardado y la pista de probar conexión
+    }
+  },
+  { immediate: true },
+)
+
 async function testConnection() {
   if (testing.value) return
+  // la prueba ya lista las librerías: la carga automática sobra
+  librariesRequested = true
   testing.value = true
   serverVersion.value = null
   try {
@@ -122,7 +144,7 @@ async function saveAll() {
         </span>
       </div>
 
-      <AuField :label="t('settings.immich.library')">
+      <AuField :label="t('settings.immich.library')" :hint="libraries ? undefined : t('settings.immich.libraryHint')">
         <!-- buscador solo con listas largas: con pocas librerías sería ruido -->
         <AuSelect
           v-model="libraryId"

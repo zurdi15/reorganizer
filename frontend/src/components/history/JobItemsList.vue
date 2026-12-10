@@ -85,7 +85,7 @@ function slugText(slug: string): string {
   <div data-testid="job-items">
     <!-- primera carga: spinner centrado; las siguientes reusan el botón -->
     <div v-if="loading && items.length === 0" class="flex justify-center py-4">
-      <AuSpinner :label="$t('common.loading')" data-testid="job-items-spinner" class="text-accent size-6" />
+      <AuSpinner :label="$t('common.loading')" data-testid="job-items-spinner" size="xl" class="text-accent" />
     </div>
 
     <template v-else-if="items.length === 0">
