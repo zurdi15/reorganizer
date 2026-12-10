@@ -45,12 +45,10 @@ describe('UploadQueueItem', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-1')
   })
 
-  // el alto de la fila es FIJO y la virtualización de la cola cuenta con ese
-  // número exacto (ROW_HEIGHT_PX en UploadView): si alguien cambia la clase,
-  // este test lo caza antes de que el scroll se desalinee
-  it('keeps the fixed row height the virtualizer assumes (h-18 = 72px)', () => {
-    const classes = mountItem().get('li').classes()
-    expect(classes).toContain('h-18')
+  // la fila mide lo que necesite (la lista virtualizada mide cada una): sin
+  // alto fijo que obligue a truncar
+  it('has no fixed height, so nothing has to be cut to fit', () => {
+    expect(mountItem().get('li').classes().some((name) => /^h-\d/.test(name))).toBe(false)
   })
 
   it('renders an icon glyph (no client frame extraction) for videos', () => {
@@ -60,13 +58,22 @@ describe('UploadQueueItem', () => {
     expect(wrapper.find('[data-testid="item-glyph"]').exists()).toBe(true)
   })
 
-  it('middle-truncates long names while keeping the full name in the title attribute', () => {
+  it('shows long names whole, breaking them over lines instead of truncating', () => {
     const name = 'DJI_20240817_una_tarde_larguisima_en_croacia_0042.MP4'
     const wrapper = mountItem({ kind: 'video', name })
     const label = wrapper.get('[data-testid="item-name"]')
-    expect(label.attributes('title')).toBe(name)
-    expect(label.text()).toContain('…')
-    expect(label.text().endsWith('0042.MP4')).toBe(true)
+    expect(label.text()).toBe(name)
+    expect(label.classes()).toContain('wrap-anywhere')
+    expect(wrapper.html()).not.toContain('truncate')
+  })
+
+  it('puts speed and time on one line and the retries on the next', () => {
+    const wrapper = mountItem({
+      status: 'done',
+      metrics: { speedBps: 5 * 1024 * 1024, durationMs: 2500, retries: 0, chunkErrors: 0 },
+    })
+    const lines = wrapper.get('[data-testid="item-metrics"]').findAll('p').map((line) => line.text())
+    expect(lines).toEqual(['5.0 MB/s · 2.5 s', 'sin reintentos'])
   })
 
   it('queued: shows the waiting icon and an always-visible cancel button', () => {

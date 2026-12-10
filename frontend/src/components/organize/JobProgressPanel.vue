@@ -180,7 +180,7 @@ function logKey(event: LogEvent, index: number): string {
           <button
             v-else
             type="button"
-            class="rg-press"
+            class="au-press"
             data-testid="immich-skipped"
             @click="router.push({ name: 'settings' })"
           >

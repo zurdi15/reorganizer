@@ -9,17 +9,13 @@
 
 /* el scroll de la app vive DENTRO del <main> del shell (h-dvh + flex-1
    min-h-0 overflow-y-auto — ver ShellView.vue): el documento nunca desborda */
-/* La barra inferior del móvil, fija sobre el scroller: AuActionBar se pega
-   justo encima (--au-dock-bottom). Su alto es fijo (h-16 + el borde). Desde
-   sm la navegación vive en el rail y no hay nada que esquivar. */
-:root {
-  --rg-nav-height: calc(4rem + 1px);
-  --au-dock-bottom: calc(var(--rg-nav-height) + env(safe-area-inset-bottom));
+/* La respuesta táctil (au-press), el final del contenido bajo la barra
+   inferior (au-dock-pb) y el scroll lateral sin barra (au-no-scrollbar) vienen
+   de Audhumla. */
 
-  @media (width >= 40rem) {
-    --au-dock-bottom: 0px;
-  }
-}
+/* --au-dock-bottom lo publica AuBottomNav (ShellView) con su alto MEDIDO,
+   área segura incluida: la barra de acciones se pega justo encima sin
+   rendija. Desde sm la barra está oculta y el dock vuelve a 0. */
 
 html {
   overflow-y: auto;
@@ -65,34 +61,3 @@ html {
   contain-intrinsic-size: auto 160px;
 }
 
-/* Final del contenido de <main>: el hueco de la barra inferior fija más un
-   respiro. Si la vista acaba en una AuActionBar, solo el hueco: la barra
-   pegada vuelve a su sitio en el flujo al final del scroll, y cualquier
-   respiro debajo la haría saltar hacia arriba. */
-@utility rg-content-end {
-  padding-bottom: calc(var(--au-dock-bottom) + 2.5rem);
-
-  &:has([data-au-action-bar]) {
-    padding-bottom: var(--au-dock-bottom);
-  }
-}
-
-/* respuesta táctil de los botones propios (tarjetas, chips, filas): solo
-   transform, dentro de la disciplina de movimiento */
-@utility rg-press {
-  transition: transform var(--au-dur-fast) var(--au-ease-out);
-
-  &:active {
-    transform: scale(0.96);
-  }
-}
-
-/* barras con scroll horizontal sin scrollbar visible: el corte de los items
-   ya dice que hay más */
-@utility no-scrollbar {
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}

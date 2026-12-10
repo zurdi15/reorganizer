@@ -24,7 +24,8 @@ onMounted(() => {
 
 <template>
   <section class="flex flex-col gap-4">
-    <h1 class="font-display text-lg font-semibold uppercase tracking-wider">
+    <!-- sin título visible: la sección ya la marca la navegación -->
+    <h1 class="sr-only">
       {{ t('settings.title') }}
     </h1>
     <SystemStatusCard />

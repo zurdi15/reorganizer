@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 
-import { formatBytes, formatRelativeDate, middleTruncate } from '../format'
+import { formatBytes, formatRelativeDate } from '../format'
 
 describe('formatBytes', () => {
   it('formats sub-KB sizes as plain bytes', () => {
@@ -27,26 +27,6 @@ describe('formatBytes', () => {
     expect(formatBytes(-1)).toBe('—')
     expect(formatBytes(Number.NaN)).toBe('—')
     expect(formatBytes(Number.POSITIVE_INFINITY)).toBe('—')
-  })
-})
-
-describe('middleTruncate', () => {
-  it('returns short names untouched', () => {
-    expect(middleTruncate('foto.jpg', 34)).toBe('foto.jpg')
-    expect(middleTruncate('x'.repeat(34), 34)).toBe('x'.repeat(34))
-  })
-
-  it('truncates through the middle keeping the distinctive tail visible', () => {
-    const out = middleTruncate('IMG_20240817_una_tarde_en_croacia (1).jpg', 20)
-    expect(out).toHaveLength(20)
-    expect(out).toContain('…')
-    expect(out.startsWith('IMG_2024')).toBe(true)
-    expect(out.endsWith('(1).jpg')).toBe(true)
-  })
-
-  it('never exceeds max, even for degenerate limits', () => {
-    expect(middleTruncate('abcdef', 3)).toHaveLength(3)
-    expect(middleTruncate('abcdef', 1)).toBe('…')
   })
 })
 

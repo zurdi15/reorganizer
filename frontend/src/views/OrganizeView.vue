@@ -54,8 +54,10 @@ onMounted(() => {
 
 <template>
   <section class="flex flex-1 flex-col gap-4">
+    <!-- sin título visible: la sección ya la marca la navegación; el h1 queda
+         para lectores de pantalla -->
     <header class="flex flex-col gap-3">
-      <h1 class="font-display text-lg font-semibold uppercase tracking-wider">
+      <h1 class="sr-only">
         {{ t('organize.title') }}
       </h1>
       <AuSteps

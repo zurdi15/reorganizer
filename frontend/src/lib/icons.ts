@@ -32,22 +32,27 @@ const paths = {
   folder: [
     'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   ],
+  // carpeta abierta: centrada en la caja de 20 (2–22) como el resto de la
+  // barra de navegación
   'folder-open': [
-    'M3 17V7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1',
-    'M3 17l2.4-6.4A2 2 0 0 1 7.3 9.3H22l-2.7 7.4a2 2 0 0 1-1.9 1.3H3z',
+    'M3 18.5V7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1.3',
+    'M3 18.5l2.6-7A2 2 0 0 1 7.5 10.3h14l-2.6 7a2 2 0 0 1-1.9 1.2H3z',
   ],
   check: ['M5 13l4 4L19 7'],
   // triángulo + exclamación
   warning: ['M12 3.5L2.5 20h19z', 'M12 10v4', 'M12 17.2v.01'],
   clock: ['M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z', 'M12 7v5l3 3'],
-  // rueda dentada: contorno de 8 dientes (raíz r=7, punta r=9.5, arcos entre
-  // ellos) + agujero central. El de antes, círculo + rayos, se leía como un sol
+  // rueda dentada: contorno de 8 dientes (raíz r=6.3, punta r=8.6, arcos entre
+  // ellos) + agujero central. Cabe en la caja de 20 (2–22) de la barra de
+  // navegación; el de antes llegaba a 1.5–22.5 y se veía más grande
   gear: [
-    'M10.19 5.24L10.51 2.62A9.5 9.5 0 0 1 13.49 2.62L13.81 5.24A7 7 0 0 1 15.50 5.94L17.58 4.31A9.5 9.5 0 0 1 19.69 6.42L18.06 8.50A7 7 0 0 1 18.76 10.19L21.38 10.51A9.5 9.5 0 0 1 21.38 13.49L18.76 13.81A7 7 0 0 1 18.06 15.50L19.69 17.58A9.5 9.5 0 0 1 17.58 19.69L15.50 18.06A7 7 0 0 1 13.81 18.76L13.49 21.38A9.5 9.5 0 0 1 10.51 21.38L10.19 18.76A7 7 0 0 1 8.50 18.06L6.42 19.69A9.5 9.5 0 0 1 4.31 17.58L5.94 15.50A7 7 0 0 1 5.24 13.81L2.62 13.49A9.5 9.5 0 0 1 2.62 10.51L5.24 10.19A7 7 0 0 1 5.94 8.50L4.31 6.42A9.5 9.5 0 0 1 6.42 4.31L8.50 5.94A7 7 0 0 1 10.19 5.24z',
-    'M12 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6z',
+    'M10.37 5.91L10.65 3.51A8.6 8.6 0 0 1 13.35 3.51L13.63 5.91A6.3 6.3 0 0 1 15.15 6.54L17.05 5.04A8.6 8.6 0 0 1 18.96 6.95L17.46 8.85A6.3 6.3 0 0 1 18.09 10.37L20.49 10.65A8.6 8.6 0 0 1 20.49 13.35L18.09 13.63A6.3 6.3 0 0 1 17.46 15.15L18.96 17.05A8.6 8.6 0 0 1 17.05 18.96L15.15 17.46A6.3 6.3 0 0 1 13.63 18.09L13.35 20.49A8.6 8.6 0 0 1 10.65 20.49L10.37 18.09A6.3 6.3 0 0 1 8.85 17.46L6.95 18.96A8.6 8.6 0 0 1 5.04 17.05L6.54 15.15A6.3 6.3 0 0 1 5.91 13.63L3.51 13.35A8.6 8.6 0 0 1 3.51 10.65L5.91 10.37A6.3 6.3 0 0 1 6.54 8.85L5.04 6.95A8.6 8.6 0 0 1 6.95 5.04L8.85 6.54A6.3 6.3 0 0 1 10.37 5.91z',
+    'M12 14.6a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z',
   ],
-  // flecha circular hacia atrás + manecillas
-  history: ['M4 5v4h4', 'M4.6 9A9 9 0 1 1 3 12', 'M12 8v4l3 2'],
+  // reloj con flecha hacia atrás: círculo r=9 centrado en (12,12) abierto
+  // arriba a la izquierda, donde la flecha remata en esquina. El de antes
+  // tenía el centro en (11.6,14.7) y se salía del lienzo por abajo
+  history: ['M3 12a9 9 0 1 0 2.64-6.36L3 8.5', 'M3 3.5v5h5', 'M12 7.5V12l3 2'],
   'chevron-down': ['M6 9l6 6 6-6'],
   x: ['M6 6l12 12', 'M18 6L6 18'],
   pause: ['M9 5v14', 'M15 5v14'],

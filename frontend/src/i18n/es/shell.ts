@@ -10,6 +10,7 @@ export const shell = {
   },
   // badge del item Subir mientras hay subidas en curso: "3/12"
   uploadsActive: '{done}/{total}',
+  uploadsActiveLabel: 'subidas en curso',
   // banda persistente bajo el nav mientras corre un job
   activeJob: 'Organizando · {done}/{total}',
   // la misma banda durante la fase de planificación (dry-run asíncrono)
