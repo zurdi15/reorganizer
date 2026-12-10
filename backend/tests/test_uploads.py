@@ -1,11 +1,13 @@
 import asyncio
+import os
 import shutil
+import time
 from io import BytesIO
 
 from fastapi import UploadFile
 
 from app.config import get_settings
-from app.services.uploads import clean_stale_parts, store_upload
+from app.services.uploads import STALE_SESSION_SECONDS, clean_stale_parts, store_upload
 
 
 def post_files(client, *specs):
@@ -194,17 +196,31 @@ def test_more_than_50_files_rejected(client):
 # ── clean_stale_parts ──────────────────────────────────────────────────────
 
 
-def test_clean_stale_parts_removes_leftovers(media_dirs):
+def test_clean_stale_parts_removes_what_no_upload_can_resume(media_dirs):
     settings = get_settings()
     tmp = settings.upload_tmp_dir
     tmp.mkdir(parents=True, exist_ok=True)
-    (tmp / "abandonada.part").write_bytes(b"x")
-    (tmp / "otra.part").write_bytes(b"y")
-    # solo se barren los *.part: cualquier otra cosa se respeta
+    # store_upload cortado a mitad: su .part nunca tiene .meta
+    (tmp / "un-solo-envio.part").write_bytes(b"x")
+    # sesión finalizada o abierta a medias: .meta sin .part
+    (tmp / "sin-datos.meta").write_text("{}")
+    # solo se barren *.part/*.meta: cualquier otra cosa se respeta
     (tmp / "ajeno.txt").write_bytes(b"z")
     clean_stale_parts(settings)
-    assert list(tmp.glob("*.part")) == []
-    assert (tmp / "ajeno.txt").is_file()
+    assert sorted(path.name for path in tmp.iterdir()) == ["ajeno.txt"]
+
+
+def test_clean_stale_parts_sweeps_sessions_abandoned_long_ago(media_dirs):
+    settings = get_settings()
+    tmp = settings.upload_tmp_dir
+    tmp.mkdir(parents=True, exist_ok=True)
+    (tmp / "vieja.part").write_bytes(b"x")
+    (tmp / "vieja.meta").write_text("{}")
+    old = time.time() - STALE_SESSION_SECONDS - 60
+    for path in tmp.glob("vieja.*"):
+        os.utime(path, (old, old))
+    clean_stale_parts(settings)
+    assert list(tmp.glob("vieja.*")) == []
 
 
 def test_clean_stale_parts_survives_missing_dir(media_dirs):
@@ -251,6 +267,24 @@ def _put_chunk(client, upload_id, offset, data):
         content=data,
         headers={"X-Chunk-Offset": str(offset)},
     )
+
+
+def test_chunked_upload_survives_a_server_restart(client):
+    # un despliegue reemplaza el pod a mitad de subida: el arranque nuevo no
+    # debe tirar los bytes ya recibidos, el cliente sigue desde donde iba
+    body = b"B" * 5000
+    uid = client.post(CHUNK, json={"filename": "reinicio.bin", "total_size": 5000}).json()[
+        "upload_id"
+    ]
+    assert _put_chunk(client, uid, 0, body[:3000]).status_code == 200
+
+    clean_stale_parts(get_settings())
+
+    assert client.get(f"{CHUNK}/{uid}").json()["received"] == 3000
+    assert _put_chunk(client, uid, 3000, body[3000:]).json()["received"] == 5000
+    done = client.post(f"{CHUNK}/{uid}/complete")
+    assert done.status_code == 201
+    assert (get_settings().input_dir / "reinicio.bin").read_bytes() == body
 
 
 def test_chunked_upload_full_flow(client):

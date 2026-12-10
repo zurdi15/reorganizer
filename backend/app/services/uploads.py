@@ -104,26 +104,42 @@ class StoredUpload:
 
 
 def clean_stale_parts(settings: Settings) -> None:
-    """Al arrancar, borra los `.part`/`.meta` huérfanos de upload_tmp_dir
-    (subidas cortadas por un reinicio; idempotente, tolera que el dir no exista).
+    """Al arrancar, borra de upload_tmp_dir lo que ninguna subida puede retomar
+    (idempotente, tolera que el dir no exista):
 
-    El servidor acaba de arrancar, así que NO puede haber ninguna subida en
-    vuelo: todo `.part`/`.meta` presente es basura por definición (las sesiones
-    por trozos no sobreviven a un reinicio; el cliente re-crea sesión). Nunca
-    lanza — un tmp dir raro no debe impedir el arranque (solo se loguea).
+    - un `.part` sin `.meta`: el de una subida de un solo envío (store_upload no
+      escribe `.meta`), cortada a mitad por el reinicio;
+    - un `.meta` sin `.part`: una sesión que se finalizó o se abrió a medias;
+    - las sesiones que nadie toca desde hace STALE_SESSION_SECONDS.
+
+    Una sesión por trozos con su `.part` y su `.meta` SÍ sobrevive: todo su
+    estado está en disco (`received` = tamaño del `.part`; un trozo escrito a
+    medias se trunca cuando el cliente lo reenvía desde su offset), así que la
+    subida que iba por la mitad cuando un despliegue reinició el pod sigue
+    donde estaba en vez de volver a subir el archivo entero. Nunca lanza: un
+    tmp dir raro no debe impedir el arranque (solo se loguea).
     """
     tmp_dir = settings.upload_tmp_dir
     try:
         tmp_dir.mkdir(parents=True, exist_ok=True)
+        parts = {path.stem for path in tmp_dir.glob("*.part")}
+        metas = {path.stem for path in tmp_dir.glob("*.meta")}
     except OSError as exc:
-        logger.warning("no se pudo crear el dir de subidas %s: %s", tmp_dir, exc)
+        logger.warning("no se pudo preparar el dir de subidas %s: %s", tmp_dir, exc)
         return
-    for stale in (*tmp_dir.glob("*.part"), *tmp_dir.glob("*.meta")):
-        try:
-            stale.unlink()
-            logger.info("borrado huérfano de un arranque anterior: %s", stale.name)
-        except OSError as exc:
-            logger.warning("no se pudo borrar el huérfano %s: %s", stale, exc)
+    # diferencia simétrica: los stems que solo tienen una de las dos mitades
+    for stem in parts ^ metas:
+        for orphan in (tmp_dir / f"{stem}.part", tmp_dir / f"{stem}.meta"):
+            if not orphan.exists():
+                continue
+            try:
+                orphan.unlink()
+                logger.info("borrado huérfano de un arranque anterior: %s", orphan.name)
+            except OSError as exc:
+                logger.warning("no se pudo borrar el huérfano %s: %s", orphan, exc)
+    kept = len(parts & metas) - sweep_stale_sessions(settings)
+    if kept:
+        logger.info("%d subida(s) por trozos a medias se conservan para reanudarse", kept)
 
 
 def sweep_stale_sessions(settings: Settings, now: float | None = None) -> int:
