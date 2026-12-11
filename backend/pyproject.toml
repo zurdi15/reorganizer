@@ -15,6 +15,9 @@ dependencies = [
     "httpx>=0.27",
     "pillow>=11.0",
     "pillow-heif>=0.21",
+    "authlib>=1.9.11",
+    "itsdangerous>=2.2.0",
+    "joserfc>=1.8.0",
 ]
 
 [dependency-groups]

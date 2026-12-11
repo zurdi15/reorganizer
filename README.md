@@ -63,7 +63,7 @@ services:
 docker compose up -d
 ```
 
-Open `http://localhost:8000`. There is no login and nothing to set up on first run. The commented compose file is [docker-compose.example.yml](docker-compose.example.yml).
+Open `http://localhost:8000`. There is nothing to set up on first run, and no login unless you [configure one](#reverse-proxy--authentication). The commented compose file is [docker-compose.example.yml](docker-compose.example.yml).
 
 ## Configuration
 
@@ -75,6 +75,12 @@ All settings are environment variables with the `RG_` prefix (`PUID`/`PGID` are 
 | `RG_INPUT_DIR` | `/input` | Input tray |
 | `RG_OUTPUT_DIR` | `/output` | Destination library |
 | `RG_MAX_UPLOAD_MB` | `10240` | Per-uploaded-file limit (10 GiB) |
+| `RG_OIDC_ISSUER` | — | OpenID Connect issuer URL. Setting it turns on sign-in, and the four variables below become mandatory (the app refuses to start without them) |
+| `RG_OIDC_CLIENT_ID` | — | Confidential client with PKCE S256 and redirect URI `<RG_PUBLIC_URL>/api/v1/auth/callback` |
+| `RG_OIDC_CLIENT_SECRET` | — | Client secret |
+| `RG_PUBLIC_URL` | — | External URL of the app |
+| `RG_SESSION_SECRET` | — | Long random string that signs the session cookie |
+| `RG_SESSION_TTL_DAYS` | `30` | Session lifetime |
 | `RG_SERVE_STATIC` | `true` | Serve the SPA (disable only in dev) |
 | `PUID` / `PGID` | `1000` | Effective process owner (Docker only) |
 
@@ -86,7 +92,7 @@ Immich settings, upload-duplicate behavior, and organizer transfer/duplicate def
 
 ### Reverse proxy & authentication
 
-Reorganizer **has no login**: anyone who can reach the port can view and move your files. Expose it only on LAN/VPN (Tailscale, WireGuard) or behind a reverse proxy with authentication (Authelia, basic auth…). If you use a proxy, it needs **WebSocket upgrade** support for `/api/v1/ws`. Large uploads use chunks (small requests), so you do not need to raise body size limits; only if you also use single-POST upload (`POST /uploads`, for curl/scripts), then consider:
+Sign-in is optional and goes through **OpenID Connect** (Authelia, Authentik, Keycloak…): set the `RG_OIDC_*` variables above and every API call and the WebSocket require a session; any user your provider authenticates gets in. Without them Reorganizer **has no login**: anyone who can reach the port can view and move your files, so expose it only on LAN/VPN (Tailscale, WireGuard) or behind a reverse proxy with authentication. If you use a proxy, it needs **WebSocket upgrade** support for `/api/v1/ws`. Large uploads use chunks (small requests), so you do not need to raise body size limits; only if you also use single-POST upload (`POST /uploads`, for curl/scripts), then consider:
 
 ```nginx
 client_max_body_size 0;          # or >= RG_MAX_UPLOAD_MB (single POST only)

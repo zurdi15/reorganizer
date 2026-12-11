@@ -1,7 +1,5 @@
 // Rasteriza los SVG del icono a los PNG que exige el manifest PWA.
-// El fondo coincide con el canvas del esquema oscuro del tema reorganizer de
-// Audhumla (#0C0C0E → rgb 12,12,14), duplicado aquí a propósito: el script
-// corre suelto con node y no necesita la librería para un color.
+// Las esquinas quedan transparentes: la forma la dibuja el propio SVG.
 import sharp from 'sharp'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -25,7 +23,7 @@ async function generateIcons() {
 
     try {
       await sharp(svgPath)
-        .resize(size, size, { fit: 'contain', background: { r: 12, g: 12, b: 14, alpha: 1 } })
+        .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
         .png()
         .toFile(outputPath)
       console.log(`✓ Generated ${name} (${size}x${size})`)

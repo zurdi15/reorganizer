@@ -1,5 +1,9 @@
 export const shell = {
   appName: 'Reorganizer',
+  login: {
+    description: 'Organize your photos and videos',
+    failed: 'SSO sign-in failed. Try again.',
+  },
   nav: {
     organize: 'Organize',
     history: 'History',

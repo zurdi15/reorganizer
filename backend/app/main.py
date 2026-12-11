@@ -6,7 +6,9 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.engine import Engine
+from starlette.middleware.sessions import SessionMiddleware
 
+from .auth import RequireSession, create_auth_router
 from .config import get_settings
 from .db import make_engine, make_sessionmaker
 from .routers import (
@@ -84,7 +86,19 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     async def _invalid_path(_request: Request, _exc: PathError) -> JSONResponse:
         return JSONResponse(status_code=400, content={"detail": "invalid_path"})
 
-    # sin auth (LAN/VPN/reverse proxy): los guards de path aplican igualmente
+    if settings.auth_enabled:
+        # el último en añadirse es el más externo: SessionMiddleware tiene que
+        # haber leído la cookie antes de que RequireSession la mire
+        app.add_middleware(RequireSession)
+        app.add_middleware(
+            SessionMiddleware,
+            secret_key=settings.session_secret,
+            session_cookie="rg_session",
+            max_age=settings.session_ttl_days * 86400,
+            same_site="lax",
+            https_only=settings.public_url.startswith("https://"),
+        )
+    app.include_router(create_auth_router(settings), prefix=API_PREFIX)
     app.include_router(settings_router.router, prefix=API_PREFIX)
     app.include_router(rules_router.router, prefix=API_PREFIX)
     app.include_router(uploads_router.router, prefix=API_PREFIX)

@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +24,28 @@ class Settings(BaseSettings):
     # que HACE el backend (jobs, subidas, Immich); DEBUG añade el detalle fino
     log_level: str = "INFO"
     app_version: str = "dev"
+    # SSO por OpenID Connect: se activa con oidc_issuer, y entonces las otras
+    # cuatro son obligatorias. A medias la app NO arranca: arrancar abierta
+    # cuando alguien creyó haberla cerrado sería el peor de los fallos
+    oidc_issuer: str = ""
+    oidc_client_id: str = ""
+    oidc_client_secret: str = ""
+    public_url: str = ""
+    session_secret: str = ""
+    session_ttl_days: int = 30
+
+    @property
+    def auth_enabled(self) -> bool:
+        return bool(self.oidc_issuer)
+
+    @model_validator(mode="after")
+    def _complete_oidc(self) -> "Settings":
+        if self.auth_enabled:
+            required = ("oidc_client_id", "oidc_client_secret", "public_url", "session_secret")
+            missing = [f"RG_{name.upper()}" for name in required if not getattr(self, name)]
+            if missing:
+                raise ValueError(f"RG_OIDC_ISSUER está puesto pero falta: {', '.join(missing)}")
+        return self
 
     @property
     def db_path(self) -> Path:

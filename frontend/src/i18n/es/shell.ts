@@ -2,6 +2,10 @@
 export const shell = {
   // wordmark del rail: nombre de la app (marca, igual en ambos idiomas)
   appName: 'Reorganizer',
+  login: {
+    description: 'Organiza tus fotos y vídeos',
+    failed: 'No se pudo entrar con SSO. Inténtalo de nuevo.',
+  },
   nav: {
     organize: 'Organizar',
     history: 'Historial',

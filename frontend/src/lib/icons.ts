@@ -7,6 +7,8 @@ import { h, type FunctionalComponent } from 'vue'
 // Los círculos se expresan como pares de arcos para no necesitar <circle>.
 
 const paths = {
+  // flecha que entra por una puerta
+  login: ['M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4', 'M10 17l5-5-5-5', 'M15 12H3'],
   // marco + sol + montaña
   photo: [
     'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
