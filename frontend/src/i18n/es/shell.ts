@@ -6,6 +6,10 @@ export const shell = {
     description: 'Organiza tus fotos y vídeos',
     failed: 'No se pudo entrar con SSO. Inténtalo de nuevo.',
   },
+  account: {
+    title: 'Cuenta',
+    logout: 'Cerrar sesión',
+  },
   nav: {
     organize: 'Organizar',
     history: 'Historial',

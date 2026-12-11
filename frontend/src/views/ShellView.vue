@@ -15,35 +15,38 @@
 //     encima, sin rendija).
 //   - subidas en curso: badge ámbar discreto en el item Organizar, donde
 //     viven (n/total en el rail, punto en la barra inferior).
-import { computed, ref, watch } from 'vue'
+import { computed, h, ref, watch, type FunctionalComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import { AuBottomNav, AuIcon, AuIconButton, type AuBottomNavItem } from 'audhumla'
+import { AuAvatar, AuBottomNav, AuIcon, type AuBottomNavItem } from 'audhumla'
 
 import ActiveJobBand from '@/components/shell/ActiveJobBand.vue'
+import UserMenu from '@/components/shell/UserMenu.vue'
 import { useSessionStore } from '@/stores/session'
 import { useUploadsStore } from '@/stores/uploads'
-import { toastApiError } from '@/utils/apiErrors'
 import { icons, type IconName } from '@/lib/icons'
 
-// 3 secciones: subir es el primer paso de Organizar, no una pestaña aparte.
-// El rail de desktop y la barra inferior de móvil comparten este array.
+// 2 secciones: subir es el primer paso de Organizar, no una pestaña aparte, y
+// Ajustes cuelga del menú de usuario. El rail de desktop y la barra inferior
+// de móvil comparten este array.
 const items: { name: string; label: string; icon: IconName }[] = [
   { name: 'organize', label: 'shell.nav.organize', icon: 'folder-open' },
   { name: 'history', label: 'shell.nav.history', icon: 'history' },
-  { name: 'settings', label: 'shell.nav.settings', icon: 'gear' },
 ]
 
 const route = useRoute()
 const uploads = useUploadsStore()
 const session = useSessionStore()
-// locale vivo solo para el hint sutil del pie del rail (ES/EN)
-const { locale, t } = useI18n()
+const { t } = useI18n()
+
+const userName = computed(() => session.user ?? t('shell.account.title'))
+const railMenuOpen = ref(false)
+const bottomMenuOpen = ref(false)
 
 // los mismos items para la barra inferior; el punto ámbar de subidas en curso
 // va en Organizar, visible desde cualquier sección
-const bottomItems = computed<AuBottomNavItem[]>(() =>
-  items.map((item) => ({
+const bottomItems = computed<AuBottomNavItem[]>(() => [
+  ...items.map((item) => ({
     value: item.name,
     label: t(item.label),
     icon: icons[item.icon],
@@ -51,8 +54,25 @@ const bottomItems = computed<AuBottomNavItem[]>(() =>
     badge: item.name === 'organize' && uploads.active ? true : undefined,
     badgeLabel: item.name === 'organize' ? t('shell.uploadsActiveLabel') : undefined,
   })),
-)
-const activeSection = computed(() => (typeof route.name === 'string' ? route.name : undefined))
+  // sin `to`: no navega, abre el menú
+  { value: 'account', label: userName.value, icon: icons.gear },
+])
+// Ajustes se abre desde el menú de usuario, así que marca ese hueco
+const activeSection = computed(() => {
+  if (route.name === 'settings') return 'account'
+  return typeof route.name === 'string' ? route.name : undefined
+})
+
+const NavTarget: FunctionalComponent<{ to?: object }> = (props, { attrs, slots }) =>
+  props.to
+    ? h(RouterLink, { ...attrs, to: props.to }, slots)
+    : h('button', { ...attrs, type: 'button' }, slots.default?.())
+NavTarget.props = ['to']
+NavTarget.inheritAttrs = false
+
+function onBottomSelect(value: string) {
+  if (value === 'account') bottomMenuOpen.value = true
+}
 
 // <main> es el ÚNICO scroller de la app y las vistas fluyen. El reset de
 // scroll al cambiar de sección se hace aquí, explícito, sobre el PATH.
@@ -134,19 +154,22 @@ watch(() => route.path, () => {
           >{{ $t('shell.uploadsActive', { done: uploads.processed, total: uploads.total }) }}</span>
         </RouterLink>
       </nav>
-      <!-- pie del rail: quién ha entrado y la salida. Sin login configurado,
-           queda el hint de locale (ES/EN) -->
-      <div v-if="session.user" class="flex items-center gap-2 py-2 pl-4 pr-2 border-t border-line">
-        <span class="min-w-0 flex-1 truncate text-sm text-ink-muted">{{ session.user }}</span>
-        <AuIconButton
-          :icon="icons.logout"
-          :label="$t('settings.session.logout')"
-          data-testid="rail-logout"
-          @click="session.logout().catch(toastApiError)"
-        />
-      </div>
-      <div v-else class="px-4 py-3 border-t border-line text-2xs uppercase tracking-wider text-ink-faint">
-        {{ locale }}
+      <!-- pie del rail: quién ha entrado; de ahí cuelgan Ajustes y la salida -->
+      <div class="p-2 border-t border-line">
+        <UserMenu v-model:open="railMenuOpen" side="top" align="start">
+          <button
+            type="button"
+            class="flex w-full cursor-pointer items-center gap-3 rounded-ctl pl-3 pr-2 py-2 text-left text-sm transition-colors"
+            :class="route.name === 'settings'
+              ? 'bg-surface-raised text-accent font-medium'
+              : 'text-ink-muted hover:bg-surface-raised hover:text-ink'"
+            data-testid="rail-user"
+          >
+            <AuAvatar :name="userName" size="lg" />
+            <span class="min-w-0 flex-1 truncate">{{ userName }}</span>
+            <AuIcon :icon="icons['chevron-down']" class="rotate-180" />
+          </button>
+        </UserMenu>
       </div>
     </aside>
 
@@ -183,11 +206,20 @@ watch(() => route.path, () => {
         class="sm:hidden"
         :items="bottomItems"
         :active="activeSection"
-        :as="RouterLink"
+        :as="NavTarget"
+        @select="onBottomSelect"
         :fixed="false"
         :label="$t('shell.nav.label')"
         data-testid="bottom-nav"
-      />
+      >
+        <template #icon="{ item, active }">
+          <AuAvatar v-if="item.value === 'account'" :name="userName" size="md" />
+          <AuIcon v-else :icon="item.icon" size="lg" :class="active ? 'text-accent' : 'text-ink-muted'" />
+        </template>
+      </AuBottomNav>
+      <UserMenu v-model:open="bottomMenuOpen">
+        <span hidden />
+      </UserMenu>
     </div>
   </div>
 </template>
