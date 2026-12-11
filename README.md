@@ -80,6 +80,7 @@ All settings are environment variables with the `RG_` prefix (`PUID`/`PGID` are 
 | `RG_OIDC_CLIENT_ID` | — | Confidential client with PKCE S256 and redirect URI `<RG_PUBLIC_URL>/api/v1/auth/callback` |
 | `RG_OIDC_CLIENT_SECRET` | — | Client secret |
 | `RG_PUBLIC_URL` | — | External URL of the app |
+| `RG_OIDC_LOGOUT_URL` | — | Where to go after signing out to also end the provider's session (for Authelia, `https://<authelia>/logout?rd=<RG_PUBLIC_URL>`) |
 | `RG_SESSION_SECRET` | — | Long random string that signs the session cookie |
 | `RG_SESSION_TTL_DAYS` | `30` | Session lifetime |
 | `RG_SERVE_STATIC` | `true` | Serve the SPA (disable only in dev) |

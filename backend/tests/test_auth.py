@@ -83,7 +83,7 @@ def test_tras_el_callback_se_entra_y_el_logout_cierra(secured, monkeypatch):
     assert secured.get("/api/v1/settings").status_code == 200
     with secured.websocket_connect("wss://testserver/api/v1/ws") as socket:
         assert socket.receive_json()
-    assert secured.post("/api/v1/auth/logout").status_code == 204
+    assert secured.post("/api/v1/auth/logout").json() == {"redirect": None}
     assert secured.get("/api/v1/settings").status_code == 401
 
 

@@ -18,10 +18,12 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import { AuBottomNav, AuIcon, type AuBottomNavItem } from 'audhumla'
+import { AuBottomNav, AuIcon, AuIconButton, type AuBottomNavItem } from 'audhumla'
 
 import ActiveJobBand from '@/components/shell/ActiveJobBand.vue'
+import { useSessionStore } from '@/stores/session'
 import { useUploadsStore } from '@/stores/uploads'
+import { toastApiError } from '@/utils/apiErrors'
 import { icons, type IconName } from '@/lib/icons'
 
 // 3 secciones: subir es el primer paso de Organizar, no una pestaña aparte.
@@ -34,6 +36,7 @@ const items: { name: string; label: string; icon: IconName }[] = [
 
 const route = useRoute()
 const uploads = useUploadsStore()
+const session = useSessionStore()
 // locale vivo solo para el hint sutil del pie del rail (ES/EN)
 const { locale, t } = useI18n()
 
@@ -131,9 +134,18 @@ watch(() => route.path, () => {
           >{{ $t('shell.uploadsActive', { done: uploads.processed, total: uploads.total }) }}</span>
         </RouterLink>
       </nav>
-      <!-- pie sutil del rail: hint de locale (ES/EN). No duplica la versión de
-           la app (vive en Ajustes) — solo un indicador silencioso de estado. -->
-      <div class="px-4 py-3 border-t border-line text-2xs uppercase tracking-wider text-ink-faint">
+      <!-- pie del rail: quién ha entrado y la salida. Sin login configurado,
+           queda el hint de locale (ES/EN) -->
+      <div v-if="session.user" class="flex items-center gap-2 py-2 pl-4 pr-2 border-t border-line">
+        <span class="min-w-0 flex-1 truncate text-sm text-ink-muted">{{ session.user }}</span>
+        <AuIconButton
+          :icon="icons.logout"
+          :label="$t('settings.session.logout')"
+          data-testid="rail-logout"
+          @click="session.logout().catch(toastApiError)"
+        />
+      </div>
+      <div v-else class="px-4 py-3 border-t border-line text-2xs uppercase tracking-wider text-ink-faint">
         {{ locale }}
       </div>
     </aside>

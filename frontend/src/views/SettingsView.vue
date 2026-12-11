@@ -30,6 +30,8 @@ onMounted(() => {
     <h1 class="sr-only">
       {{ t('settings.title') }}
     </h1>
+    <SessionCard />
+
     <SystemStatusCard />
 
     <div v-if="!store.loaded" class="flex justify-center py-10">
@@ -44,7 +46,5 @@ onMounted(() => {
     <ToolsCard />
 
     <AppearanceCard />
-
-    <SessionCard />
   </section>
 </template>

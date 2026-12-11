@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     public_url: str = ""
     session_secret: str = ""
     session_ttl_days: int = 30
+    # adónde ir tras salir para cerrar también la sesión del proveedor. Sin
+    # ella, el siguiente "SSO" vuelve a entrar sin preguntar nada
+    oidc_logout_url: str = ""
 
     @property
     def auth_enabled(self) -> bool:

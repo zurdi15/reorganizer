@@ -97,8 +97,9 @@ def create_auth_router(settings: Settings) -> APIRouter:
         request.session["user"] = str(profile.get("preferred_username") or profile["sub"])
         return RedirectResponse("/")
 
-    @router.post("/logout", status_code=204)
-    def logout(request: Request) -> None:
+    @router.post("/logout")
+    def logout(request: Request) -> dict:
         request.session.clear()
+        return {"redirect": settings.oidc_logout_url or None}
 
     return router

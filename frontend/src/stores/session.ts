@@ -29,8 +29,15 @@ export const useSessionStore = defineStore('session', () => {
   }
 
   async function logout() {
-    await api('/auth/logout', { method: 'POST' })
+    const { redirect } = await api<{ redirect: string | null }>('/auth/logout', { method: 'POST' })
     user.value = null
+    if (redirect) {
+      // a cerrar la sesión del proveedor, que nos devuelve aquí; mientras,
+      // spinner y no un login que va a desaparecer
+      status.value = 'checking'
+      window.location.assign(redirect)
+      return
+    }
     status.value = 'signed-out'
   }
 
