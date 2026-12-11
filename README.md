@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/zurdi15/reorganizer/actions/workflows/ci.yml"><img src="https://github.com/zurdi15/reorganizer/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
-  <a href="https://github.com/zurdi15/reorganizer/releases"><img src="https://img.shields.io/github/v/release/zurdi15/reorganizer?sort=semver&amp;color=orange" alt="Release" /></a>
+  <a href="https://github.com/zurdi15/reorganizer/tags"><img src="https://img.shields.io/github/v/tag/zurdi15/reorganizer?sort=semver&amp;label=release&amp;color=orange" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/zurdi15/reorganizer" alt="License" /></a>
 </p>
 
@@ -28,6 +28,7 @@ Reorganizer is a self-hosted web frontend to organize photos and videos. You upl
 - **Always dry-run first** — first it plans (reading EXIF/ffprobe for each file) and you can see the full plan — duplicate warnings and files without a rule (`_unknown/`) — before executing.
 - **Persistent jobs** — SQLite-backed history with per-file result, cancellation, recovery after restart, live progress over WebSocket.
 - **Smart duplicate handling** — if the destination already has an identical file (hash), move mode removes it from input; if it differs, you choose the strategy (rename / skip / overwrite): a default in Settings, changeable for a single run.
+- **Single sign-on** — optional login through any OpenID Connect provider.
 - **Immich** — when a job finishes, it triggers scanning of your external library through the API (URL + API key in Settings, with connection test and library selector).
 
 <!-- Screenshots: drop PNGs into docs/screenshots/ and uncomment this section.
