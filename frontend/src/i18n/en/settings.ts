@@ -1,4 +1,9 @@
 export const settings = {
+  session: {
+    title: 'Session',
+    signedInAs: 'Signed in as {user}',
+    logout: 'Sign out',
+  },
   title: 'Settings',
   saved: 'Settings saved.',
   rules: {

@@ -1,5 +1,11 @@
-// Cliente HTTP mínimo (berserk sin capa offline ni handler 401 — Reorganizer
-// no tiene auth y no cachea lecturas: LAN/VPN, la verdad vive en el server).
+// Cliente HTTP mínimo (berserk sin capa offline: Reorganizer no cachea
+// lecturas, la verdad vive en el server).
+
+let unauthorizedHandler: (() => void) | undefined
+
+export function onUnauthorized(handler: () => void) {
+  unauthorizedHandler = handler
+}
 
 export class ApiError extends Error {
   constructor(
@@ -85,6 +91,7 @@ export async function apiForm<T = unknown>(path: string, form: FormData): Promis
   } catch {
     throw new OfflineError()
   }
+  if (response.status === 401) unauthorizedHandler?.()
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}))
     const { slug, field } = toSlug((payload as { detail?: unknown }).detail)
@@ -112,6 +119,7 @@ export async function api<T = unknown>(
     // aquí no hubo servidor
     throw new OfflineError()
   }
+  if (response.status === 401) unauthorizedHandler?.()
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}))
     const { slug, field } = toSlug((payload as { detail?: unknown }).detail)

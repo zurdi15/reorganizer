@@ -7,12 +7,14 @@ import App from '@/App.vue'
 import { createI18nInstance } from '@/i18n'
 import { router } from '@/router'
 import { useJobsStore } from '@/stores/jobs'
+import { useSessionStore } from '@/stores/session'
 import { useUploadsStore } from '@/stores/uploads'
 import type { JobRead } from '@/types/api'
 
 async function mountApp() {
   const pinia = createPinia()
   setActivePinia(pinia)
+  useSessionStore().status = 'ready'
   await router.push('/')
   await router.isReady()
   const wrapper = mount(App, {
