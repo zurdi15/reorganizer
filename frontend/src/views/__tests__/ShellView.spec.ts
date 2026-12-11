@@ -48,15 +48,17 @@ describe('ShellView', () => {
     await router.isReady()
   })
 
-  it('redirects / to /organize and renders both the desktop rail and the mobile bottom nav with 3 items each', async () => {
+  it('redirects / to /organize and renders both the desktop rail and the mobile bottom nav with the sections and the account entry', async () => {
     const wrapper = await mountApp()
     expect(router.currentRoute.value.name).toBe('organize')
 
     // subir es el primer paso de Organizar, no una pestaña
     const rail = wrapper.get('[data-testid="rail-nav"]')
     const bottom = wrapper.get('[data-testid="bottom-nav"]')
-    expect(rail.findAll('a').map((a) => a.text())).toEqual(['Organizar', 'Historial', 'Ajustes'])
-    expect(bottom.findAll('a')).toHaveLength(3)
+    expect(rail.findAll('a').map((a) => a.text())).toEqual(['Organizar', 'Historial'])
+    expect(bottom.findAll('a')).toHaveLength(2)
+    expect(bottom.get('button').text()).toContain('Cuenta')
+    expect(wrapper.get('[data-testid="rail-user"]').text()).toContain('Cuenta')
 
     // firmas de berserk retiradas: sin slab CTA, sin glow, sin indicadores
     expect(wrapper.find('[data-testid="cta-slab"]').exists()).toBe(false)
@@ -76,11 +78,18 @@ describe('ShellView', () => {
     expect(activeOrganize.classes()).toContain('text-accent')
     expect(rail.findAll('a[aria-current="page"]')).toHaveLength(1)
 
-    await router.push({ name: 'settings' })
+    await router.push({ name: 'history' })
     await nextTick()
-    const activeSettings = rail.get('a[aria-current="page"]')
-    expect(activeSettings.text()).toContain('Ajustes')
+    expect(rail.get('a[aria-current="page"]').text()).toContain('Historial')
     expect(rail.findAll('a[aria-current="page"]')).toHaveLength(1)
+  })
+
+  it('marks the account entry while in Settings, which hangs from it', async () => {
+    const wrapper = await mountApp()
+    await router.push({ name: 'settings' })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="rail-user"]').classes()).toContain('text-accent')
+    expect(wrapper.get('[data-testid="bottom-nav"] button').attributes('aria-current')).toBe('page')
   })
 
   // la píldora es UNA para toda la barra y viaja al item activo: su

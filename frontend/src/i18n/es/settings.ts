@@ -1,10 +1,5 @@
 // Dominio Ajustes (fase 13: reglas, Immich, general, apariencia).
 export const settings = {
-  session: {
-    title: 'Sesión',
-    signedInAs: 'Has entrado como {user}',
-    logout: 'Cerrar sesión',
-  },
   title: 'Ajustes',
   saved: 'Ajustes guardados.',
   rules: {

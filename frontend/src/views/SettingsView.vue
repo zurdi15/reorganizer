@@ -10,7 +10,6 @@ import AppearanceCard from '@/components/settings/AppearanceCard.vue'
 import GeneralCard from '@/components/settings/GeneralCard.vue'
 import ImmichCard from '@/components/settings/ImmichCard.vue'
 import RulesCard from '@/components/settings/RulesCard.vue'
-import SessionCard from '@/components/settings/SessionCard.vue'
 import SystemStatusCard from '@/components/settings/SystemStatusCard.vue'
 import ToolsCard from '@/components/settings/ToolsCard.vue'
 import { useSettingsStore } from '@/stores/settings'
@@ -30,7 +29,6 @@ onMounted(() => {
     <h1 class="sr-only">
       {{ t('settings.title') }}
     </h1>
-    <SessionCard />
 
     <SystemStatusCard />
 

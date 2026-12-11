@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -26,12 +26,21 @@ function serve(me: { enabled: boolean; user: string | null }, redirect: string |
   )
 }
 
+// el menú de usuario se pinta fuera del árbol de la app
+async function chooseFromUserMenu(wrapper: VueWrapper, label: string) {
+  await wrapper.get('[data-testid="rail-user"]').trigger('click')
+  await flushPromises()
+  const entry = [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)
+  entry!.click()
+  await flushPromises()
+}
+
 async function mountApp() {
   const pinia = createPinia()
   setActivePinia(pinia)
   await router.push('/')
   await router.isReady()
-  return mount(App, { global: { plugins: [pinia, router, createI18nInstance()] } })
+  return mount(App, { global: { plugins: [pinia, router, createI18nInstance()] }, attachTo: document.body })
 }
 
 describe('session gate', () => {
@@ -78,12 +87,21 @@ describe('session gate', () => {
     wrapper.unmount()
   })
 
-  it('logs out from the rail and lands on the login', async () => {
+  it('reaches Settings from the user menu', async () => {
     serve({ enabled: true, user: 'ana' })
     const wrapper = await mountApp()
     await flushPromises()
-    await wrapper.get('[data-testid="rail-logout"]').trigger('click')
+    await chooseFromUserMenu(wrapper, 'Ajustes')
+    // Ajustes va en su propio chunk: la navegación tarda un poco
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('settings'))
+    wrapper.unmount()
+  })
+
+  it('logs out from the user menu and lands on the login', async () => {
+    serve({ enabled: true, user: 'ana' })
+    const wrapper = await mountApp()
     await flushPromises()
+    await chooseFromUserMenu(wrapper, 'Cerrar sesión')
     expect(wrapper.find('a[href="/api/v1/auth/login"]').exists()).toBe(true)
     wrapper.unmount()
   })
@@ -93,8 +111,7 @@ describe('session gate', () => {
     serve({ enabled: true, user: 'ana' }, 'https://sso.example.com/logout')
     const wrapper = await mountApp()
     await flushPromises()
-    await wrapper.get('[data-testid="rail-logout"]').trigger('click')
-    await flushPromises()
+    await chooseFromUserMenu(wrapper, 'Cerrar sesión')
     expect(assign).toHaveBeenCalledWith('https://sso.example.com/logout')
     expect(wrapper.find('a[href="/api/v1/auth/login"]').exists()).toBe(false)
     assign.mockRestore()
