@@ -12,7 +12,8 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      registerType: 'autoUpdate',
+      // 'prompt' para decidir NOSOTROS cuándo recargar (ver lib/appUpdate)
+      registerType: 'prompt',
       // shell precacheado, datos siempre online: sin cache de runtime del API
       workbox: {
         // el fallback de navegación del SW no debe interceptar /api/*: si no,

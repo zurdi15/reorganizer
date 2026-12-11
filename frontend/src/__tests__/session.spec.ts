@@ -8,12 +8,15 @@ import { createI18nInstance } from '@/i18n'
 import { router } from '@/router'
 
 // el resto de la API no contesta nunca, salvo /settings: caducó la sesión
-function serve(me: { enabled: boolean; user: string | null }) {
+function serve(me: { enabled: boolean; user: string | null }, redirect: string | null = null) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
       if (url.endsWith('/auth/me')) {
         return Promise.resolve(new Response(JSON.stringify(me), { status: 200 }))
+      }
+      if (url.endsWith('/auth/logout')) {
+        return Promise.resolve(new Response(JSON.stringify({ redirect }), { status: 200 }))
       }
       if (url.endsWith('/probe')) {
         return Promise.resolve(new Response(JSON.stringify({ detail: 'not_authenticated' }), { status: 401 }))
@@ -72,6 +75,29 @@ describe('session gate', () => {
     await api('/probe').catch(() => {})
     await flushPromises()
     expect(wrapper.find('a[href="/api/v1/auth/login"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('logs out from the rail and lands on the login', async () => {
+    serve({ enabled: true, user: 'ana' })
+    const wrapper = await mountApp()
+    await flushPromises()
+    await wrapper.get('[data-testid="rail-logout"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('a[href="/api/v1/auth/login"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('goes on to close the provider session when the server says where', async () => {
+    const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {})
+    serve({ enabled: true, user: 'ana' }, 'https://sso.example.com/logout')
+    const wrapper = await mountApp()
+    await flushPromises()
+    await wrapper.get('[data-testid="rail-logout"]').trigger('click')
+    await flushPromises()
+    expect(assign).toHaveBeenCalledWith('https://sso.example.com/logout')
+    expect(wrapper.find('a[href="/api/v1/auth/login"]').exists()).toBe(false)
+    assign.mockRestore()
     wrapper.unmount()
   })
 })
