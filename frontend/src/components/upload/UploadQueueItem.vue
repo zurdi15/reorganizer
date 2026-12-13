@@ -40,13 +40,43 @@ const { rate, remaining } = useRate(() => props.item.progress * props.item.size,
   active: uploading,
   total: () => props.item.size,
 })
-const pace = computed(() => {
-  if (!uploading.value || rate.value <= 0) return null
-  const parts = [formatRate(rate.value, locale.value)]
-  if (remaining.value !== undefined) {
-    parts.push(t('upload.queue.eta', { time: formatDuration(remaining.value, locale.value, { estimate: true }) }))
+const speedText = computed(() => (uploading.value && rate.value > 0 ? formatRate(rate.value, locale.value) : ''))
+const etaText = computed(() =>
+  uploading.value && rate.value > 0 && remaining.value !== undefined
+    ? t('upload.queue.eta', { time: formatDuration(remaining.value, locale.value, { estimate: true }) })
+    : '',
+)
+
+// Dos filas de detalle y una ranura de barra que existen SIEMPRE (en cola,
+// subiendo, hecho o fallado): lo que cambia es su contenido, no el alto de la
+// fila, así que nada se mueve cuando una subida arranca, coge ritmo o termina.
+const finished = computed(() => props.item.status === 'done' || props.item.status === 'error')
+const detailLines = computed<[string, string]>(() => {
+  const { item: current } = props
+  if (uploading.value) return [speedText.value, etaText.value]
+  if (finished.value && current.metrics) {
+    return [
+      t('upload.queue.speed', {
+        speed: formatRate(current.metrics.speedBps, locale.value),
+        time: formatDuration(current.metrics.durationMs / 1000, locale.value),
+      }),
+      t('upload.queue.retries', { n: current.metrics.retries }, current.metrics.retries),
+    ]
   }
-  return parts.join(' · ')
+  if (current.status === 'canceled') return [t('upload.queue.canceled'), '']
+  if (current.status === 'skipped') {
+    return [current.localDuplicate ? t('upload.queue.localDuplicate') : t('upload.queue.skipped'), '']
+  }
+  return ['', '']
+})
+const barValue = computed(() => {
+  if (props.item.status === 'done') return 100
+  return props.item.progress * 100
+})
+const barTone = computed(() => {
+  if (props.item.status === 'done') return 'success'
+  if (props.item.status === 'error') return 'danger'
+  return 'accent'
 })
 
 // La miniatura la crea y la LIBERA esta fila, no el store: con la lista
@@ -111,40 +141,31 @@ const errorText = computed(() => {
             : formatBytes(item.size, locale)
         }}
       </p>
-      <div
-        v-if="item.metrics && (item.status === 'done' || item.status === 'error')"
-        class="text-xs text-ink-faint"
-        data-testid="item-metrics"
-      >
-        <p class="au-metric">
-          {{
-            t('upload.queue.speed', {
-              speed: formatRate(item.metrics.speedBps, locale),
-              time: formatDuration(item.metrics.durationMs / 1000, locale),
-            })
-          }}
-        </p>
-        <p>{{ t('upload.queue.retries', { n: item.metrics.retries }, item.metrics.retries) }}</p>
-      </div>
-      <p v-if="item.status === 'canceled'" class="text-xs text-ink-faint" data-testid="item-canceled">
-        {{ t('upload.queue.canceled') }}
-      </p>
-      <!-- saltado: no se subió porque ese nombre ya estaba en la bandeja
-           (ajuste de duplicados de subida) — informativo, no un error -->
-      <p v-else-if="item.status === 'skipped'" class="text-xs text-ink-faint" data-testid="item-skipped">
-        {{ item.localDuplicate ? t('upload.queue.localDuplicate') : t('upload.queue.skipped') }}
-      </p>
-      <template v-if="uploading">
+      <!-- ranura de la barra: alto fijo, haya barra o no (un saltado no la
+           lleva: ya estaba en la bandeja) -->
+      <div class="mt-1 flex h-2 items-center" data-testid="item-bar-slot">
         <AuProgress
-          class="mt-1"
-          :value="item.progress * 100"
+          v-if="item.status !== 'skipped'"
+          class="w-full"
+          size="sm"
+          :value="barValue"
+          :tone="barTone"
           :label="item.name"
-          live
+          :live="uploading"
         />
-        <p v-if="pace" class="au-metric text-xs text-ink-faint" data-testid="item-pace">{{ pace }}</p>
-      </template>
+      </div>
+      <!-- dos filas de detalle, cada una con su alto aunque esté vacía: la
+           velocidad y lo que queda no comparten línea, así que cambiar de
+           longitud no las recoloca. Saltado/cancelado: informativo, no error -->
+      <div class="text-xs text-ink-faint" data-testid="item-details">
+        <p
+          class="au-metric min-h-4"
+          :data-testid="uploading ? 'item-speed' : item.status === 'canceled' ? 'item-canceled' : item.status === 'skipped' ? 'item-skipped' : 'item-metrics'"
+        >{{ detailLines[0] || '\u00a0' }}</p>
+        <p class="au-metric min-h-4" :data-testid="uploading ? 'item-eta' : 'item-retries'">{{ detailLines[1] || '\u00a0' }}</p>
+      </div>
       <p
-        v-else-if="item.status === 'error'"
+        v-if="item.status === 'error'"
         class="text-xs text-danger"
         data-testid="item-error"
       >
@@ -152,49 +173,55 @@ const errorText = computed(() => {
       </p>
     </div>
 
-    <!-- estado + acciones: ghost buttons ≥40px SIEMPRE visibles -->
+    <!-- estado + acciones: dos ranuras de tamaño fijo (icono 24px, botón ≥40px)
+         ocupen lo que ocupen, así que la columna del texto y su barra no
+         cambian de ancho al pasar de en cola a subiendo o hecho -->
     <div class="flex shrink-0 items-center gap-1.5">
-      <AuIcon
-        v-if="item.status === 'queued'"
-        :icon="icons.clock"
-        data-testid="status-queued"
-        class="text-ink-faint"
-      />
-      <AuIcon
-        v-else-if="item.status === 'done'"
-        :icon="icons.check"
-        data-testid="status-done"
-        class="text-success"
-      />
-      <!-- el saltado también está resuelto: mismo check, pero apagado — no
-           es una subida celebrable ni un fallo -->
-      <AuIcon
-        v-else-if="item.status === 'skipped'"
-        :icon="icons.check"
-        data-testid="status-skipped"
-        class="text-ink-faint"
-      />
-      <AuIcon
-        v-else-if="item.status === 'error'"
-        :icon="icons.warning"
-        data-testid="status-error"
-        class="text-danger"
-      />
-      <AuIconButton
-        v-if="item.status === 'error' || item.status === 'canceled'"
-        variant="secondary"
-        :icon="icons.refresh"
-        :label="t('common.retry')"
-        data-testid="retry-btn"
-        @click="emit('retry', item.id)"
-      />
-      <AuIconButton
-        v-if="item.status === 'queued' || item.status === 'uploading'"
-        :icon="icons.x"
-        :label="t('common.cancel')"
-        data-testid="cancel-btn"
-        @click="emit('cancel', item.id)"
-      />
+      <span class="grid size-6 shrink-0 place-items-center">
+        <AuIcon
+          v-if="item.status === 'queued'"
+          :icon="icons.clock"
+          data-testid="status-queued"
+          class="text-ink-faint"
+        />
+        <AuIcon
+          v-else-if="item.status === 'done'"
+          :icon="icons.check"
+          data-testid="status-done"
+          class="text-success"
+        />
+        <!-- el saltado también está resuelto: mismo check, pero apagado — no
+             es una subida celebrable ni un fallo -->
+        <AuIcon
+          v-else-if="item.status === 'skipped'"
+          :icon="icons.check"
+          data-testid="status-skipped"
+          class="text-ink-faint"
+        />
+        <AuIcon
+          v-else-if="item.status === 'error'"
+          :icon="icons.warning"
+          data-testid="status-error"
+          class="text-danger"
+        />
+      </span>
+      <span class="grid size-10 shrink-0 place-items-center">
+        <AuIconButton
+          v-if="item.status === 'error' || item.status === 'canceled'"
+          variant="secondary"
+          :icon="icons.refresh"
+          :label="t('common.retry')"
+          data-testid="retry-btn"
+          @click="emit('retry', item.id)"
+        />
+        <AuIconButton
+          v-if="item.status === 'queued' || item.status === 'uploading'"
+          :icon="icons.x"
+          :label="t('common.cancel')"
+          data-testid="cancel-btn"
+          @click="emit('cancel', item.id)"
+        />
+      </span>
     </div>
   </li>
 </template>

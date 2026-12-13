@@ -73,8 +73,26 @@ describe('UploadQueueItem', () => {
       status: 'done',
       metrics: { speedBps: 5_200_000, durationMs: 2500, retries: 0, chunkErrors: 0 },
     })
-    const lines = wrapper.get('[data-testid="item-metrics"]').findAll('p').map((line) => line.text())
+    const lines = wrapper.get('[data-testid="item-details"]').findAll('p').map((line) => line.text())
     expect(lines).toEqual(['5,2 MB/s · 3 s', 'sin reintentos'])
+  })
+
+  // lo que no se mueve: la ranura de la barra y las dos filas de detalle están
+  // en cada estado, así que arrancar, coger ritmo o terminar no cambia el alto
+  it('keeps the same slots in every state, so starting an upload moves nothing', () => {
+    for (const status of ['queued', 'uploading', 'done', 'error', 'canceled'] as const) {
+      const wrapper = mountItem({ status, progress: status === 'done' ? 1 : 0 })
+      expect(wrapper.find('[data-testid="item-bar-slot"]').exists(), status).toBe(true)
+      expect(wrapper.get('[data-testid="item-bar-slot"]').classes(), status).toContain('h-2')
+      const rows = wrapper.get('[data-testid="item-details"]').findAll('p')
+      expect(rows, status).toHaveLength(2)
+      for (const row of rows) expect(row.classes(), status).toContain('min-h-4')
+    }
+  })
+
+  it('shows a bar for a queued file already, empty, instead of adding one later', () => {
+    const wrapper = mountItem({ status: 'queued' })
+    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('0')
   })
 
   // un vídeo pesado no puede parecer colgado: lo subido de su total, el
@@ -87,7 +105,8 @@ describe('UploadQueueItem', () => {
       const wrapper = mount(UploadQueueItem, { props: { item }, global: { plugins: [createI18nInstance()] } })
       expect(wrapper.get('[data-testid="item-size"]').text()).toBe('10 MB de 100 MB')
       expect(wrapper.find('[data-au-progress-sheen]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="item-pace"]').exists()).toBe(false)
+      expect(wrapper.get('[data-testid="item-speed"]').text()).toBe('')
+      expect(wrapper.get('[data-testid="item-eta"]').text()).toBe('')
 
       // 5 MB cada medio segundo: 10 MB/s; faltan 80 MB, unos 8 s (en pasos de 5 s)
       for (let step = 0; step < 2; step++) {
@@ -95,7 +114,8 @@ describe('UploadQueueItem', () => {
         vi.advanceTimersByTime(500)
       }
       await nextTick()
-      expect(wrapper.get('[data-testid="item-pace"]').text()).toBe('10 MB/s · quedan ~10 s')
+      expect(wrapper.get('[data-testid="item-speed"]').text()).toBe('10 MB/s')
+      expect(wrapper.get('[data-testid="item-eta"]').text()).toBe('quedan ~10 s')
     } finally {
       vi.useRealTimers()
     }

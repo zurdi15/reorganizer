@@ -55,6 +55,9 @@ describe('UploadPanel', () => {
     // la barra va por bytes y brilla mientras sube; debajo, lo resuelto del total
     expect(wrapper.find('[data-testid="upload-progress"] [data-au-progress-sheen]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="summary-transfer"]').text()).toBe('0 B de 5 B')
+    // velocidad y tiempo restante, cada uno en su fila, presentes aunque aún vacíos
+    expect(wrapper.get('[data-testid="summary-speed"]').classes()).toContain('min-h-4')
+    expect(wrapper.get('[data-testid="summary-eta"]').classes()).toContain('min-h-4')
     // sin «mantén la app abierta»: solo qué pasa si se corta la conexión
     expect(wrapper.get('[data-testid="summary-note"]').text()).toBe(
       'Si se corta la conexión, cada archivo seguirá donde iba al volver.',
