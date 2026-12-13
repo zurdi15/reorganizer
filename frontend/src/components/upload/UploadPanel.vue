@@ -112,23 +112,24 @@ const interruptedCount = computed(() => uploads.interrupted.length)
       >{{ t('upload.summary.progress', { done: uploads.processed, total: uploads.total }) }}</span>
     </div>
 
-    <!-- por BYTES, no por archivos: un vídeo grande también la mueve; el
-         brillo que la recorre dice que sigue viva entre paso y paso -->
-    <AuProgress
-      v-if="uploads.active"
-      :value="uploads.batchDoneBytes"
-      :max="uploads.batchBytes || 1"
-      :live="moving"
-      :label="t('upload.title')"
-      size="md"
-      data-testid="upload-progress"
-    />
-    <!-- tres filas, cada una con su alto aunque esté vacía: velocidad y tiempo
-         restante cambian de longitud sin recolocar nada -->
-    <div v-if="showTransfer" class="text-xs text-ink-muted">
-      <p class="au-metric min-h-4" data-testid="summary-transfer">{{ transfer }}</p>
-      <p class="au-metric min-h-4" data-testid="summary-speed">{{ speed || '\u00a0' }}</p>
-      <p class="au-metric min-h-4" data-testid="summary-eta">{{ eta || '\u00a0' }}</p>
+    <!-- como en cada fila de la cola: lo enviado de su total, la barra y, debajo,
+         velocidad y tiempo restante, cada uno en su fila y con su alto aunque
+         aún estén vacíos. La barra va por BYTES, no por archivos: un vídeo
+         grande también la mueve; su brillo dice que sigue viva entre paso y paso -->
+    <div v-if="uploads.active" class="flex flex-col gap-1">
+      <p v-if="showTransfer" class="au-metric min-h-4 text-xs text-ink-muted" data-testid="summary-transfer">{{ transfer }}</p>
+      <AuProgress
+        :value="uploads.batchDoneBytes"
+        :max="uploads.batchBytes || 1"
+        :live="moving"
+        :label="t('upload.title')"
+        size="md"
+        data-testid="upload-progress"
+      />
+      <div v-if="showTransfer" class="text-xs text-ink-muted">
+        <p class="au-metric min-h-4" data-testid="summary-speed">{{ speed || '\u00a0' }}</p>
+        <p class="au-metric min-h-4" data-testid="summary-eta">{{ eta || '\u00a0' }}</p>
+      </div>
     </div>
 
     <p v-if="line" class="au-metric text-sm text-ink-muted" data-testid="summary-line">{{ line }}</p>
