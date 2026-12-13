@@ -113,8 +113,8 @@ const interruptedCount = computed(() => uploads.interrupted.length)
     </div>
 
     <!-- como en cada fila de la cola: lo enviado de su total, la barra y, debajo,
-         velocidad y tiempo restante, cada uno en su fila y con su alto aunque
-         aún estén vacíos. La barra va por BYTES, no por archivos: un vídeo
+         la velocidad a la izquierda y el tiempo restante a la derecha, con su
+         alto aunque aún estén vacíos. La barra va por BYTES, no por archivos: un vídeo
          grande también la mueve; su brillo dice que sigue viva entre paso y paso -->
     <div v-if="uploads.active" class="flex flex-col gap-1">
       <p v-if="showTransfer" class="au-metric min-h-4 text-xs text-ink-muted" data-testid="summary-transfer">{{ transfer }}</p>
@@ -126,9 +126,9 @@ const interruptedCount = computed(() => uploads.interrupted.length)
         size="md"
         data-testid="upload-progress"
       />
-      <div v-if="showTransfer" class="text-xs text-ink-muted">
-        <p class="au-metric min-h-4" data-testid="summary-speed">{{ speed || '\u00a0' }}</p>
-        <p class="au-metric min-h-4" data-testid="summary-eta">{{ eta || '\u00a0' }}</p>
+      <div v-if="showTransfer" class="flex items-start justify-between gap-3 text-xs text-ink-muted">
+        <p class="au-metric min-h-4 whitespace-nowrap" data-testid="summary-speed">{{ speed || '\u00a0' }}</p>
+        <p class="au-metric min-h-4 whitespace-nowrap text-right" data-testid="summary-eta">{{ eta || '\u00a0' }}</p>
       </div>
     </div>
 

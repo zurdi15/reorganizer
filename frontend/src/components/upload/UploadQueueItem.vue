@@ -154,15 +154,21 @@ const errorText = computed(() => {
           :live="uploading"
         />
       </div>
-      <!-- dos filas de detalle, cada una con su alto aunque esté vacía: la
-           velocidad y lo que queda no comparten línea, así que cambiar de
-           longitud no las recoloca. Saltado/cancelado: informativo, no error -->
-      <div class="text-xs text-ink-faint" data-testid="item-details">
+      <!-- una fila de detalle con su alto aunque esté vacía: la velocidad a la
+           izquierda y lo que queda a la derecha, cada uno anclado a su lado, así
+           que cambiar de longitud no recoloca al otro. Saltado/cancelado:
+           informativo, no error -->
+      <div class="flex items-start justify-between gap-3 text-xs text-ink-faint" data-testid="item-details">
         <p
           class="au-metric min-h-4"
+          :class="{ 'whitespace-nowrap': uploading }"
           :data-testid="uploading ? 'item-speed' : item.status === 'canceled' ? 'item-canceled' : item.status === 'skipped' ? 'item-skipped' : 'item-metrics'"
         >{{ detailLines[0] || '\u00a0' }}</p>
-        <p class="au-metric min-h-4" :data-testid="uploading ? 'item-eta' : 'item-retries'">{{ detailLines[1] || '\u00a0' }}</p>
+        <p
+          class="au-metric min-h-4 text-right"
+          :class="{ 'whitespace-nowrap': uploading }"
+          :data-testid="uploading ? 'item-eta' : 'item-retries'"
+        >{{ detailLines[1] || '\u00a0' }}</p>
       </div>
       <p
         v-if="item.status === 'error'"
