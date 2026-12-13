@@ -58,9 +58,13 @@ describe('UploadPanel', () => {
     // velocidad y tiempo restante, cada uno en su fila, presentes aunque aún vacíos
     expect(wrapper.get('[data-testid="summary-speed"]').classes()).toContain('min-h-4')
     expect(wrapper.get('[data-testid="summary-eta"]').classes()).toContain('min-h-4')
-    // el mismo orden que en cada fila: lo enviado, la barra, velocidad y tiempo restante
+    // el mismo orden que en cada fila: lo enviado, la barra, velocidad y tiempo restante (a su derecha)
     const order = ['summary-transfer', 'upload-progress', 'summary-speed', 'summary-eta'].map(
       (id) => wrapper.get(`[data-testid="${id}"]`).element,
+    )
+    expect(wrapper.get('[data-testid="summary-eta"]').classes()).toContain('text-right')
+    expect(wrapper.get('[data-testid="summary-speed"]').element.parentElement).toBe(
+      wrapper.get('[data-testid="summary-eta"]').element.parentElement,
     )
     order.slice(1).forEach((element, index) => {
       expect(order[index].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
