@@ -30,20 +30,19 @@ const moving = computed(() => uploads.active && !uploads.paused && uploads.stats
 // el ritmo sale de los bytes que cruzan la red, suavizado (useRate); lo que
 // queda, de los bytes del lote aún sin resolver a ese ritmo
 const { rate } = useRate(() => uploads.sentBytes, { active: moving })
-const transfer = computed(() => {
-  if (!uploads.active || uploads.batchBytes <= 0) return null
-  const parts = [
-    t('upload.summary.transferred', {
-      done: formatBytes(uploads.batchDoneBytes, locale.value),
-      total: formatBytes(uploads.batchBytes, locale.value),
-    }),
-  ]
-  if (moving.value && rate.value > 0) {
-    parts.push(formatRate(rate.value, locale.value))
-    const left = Math.max(0, uploads.batchBytes - uploads.batchDoneBytes)
-    parts.push(t('upload.summary.eta', { time: formatDuration(left / rate.value, locale.value, { estimate: true }) }))
-  }
-  return parts.join(' · ')
+const showTransfer = computed(() => uploads.active && uploads.batchBytes > 0)
+const transfer = computed(() =>
+  t('upload.summary.transferred', {
+    done: formatBytes(uploads.batchDoneBytes, locale.value),
+    total: formatBytes(uploads.batchBytes, locale.value),
+  }),
+)
+const flowing = computed(() => moving.value && rate.value > 0)
+const speed = computed(() => (flowing.value ? formatRate(rate.value, locale.value) : ''))
+const eta = computed(() => {
+  if (!flowing.value) return ''
+  const left = Math.max(0, uploads.batchBytes - uploads.batchDoneBytes)
+  return t('upload.summary.eta', { time: formatDuration(left / rate.value, locale.value, { estimate: true }) })
 })
 
 const line = computed(() => {
@@ -113,21 +112,28 @@ const interruptedCount = computed(() => uploads.interrupted.length)
       >{{ t('upload.summary.progress', { done: uploads.processed, total: uploads.total }) }}</span>
     </div>
 
-    <!-- por BYTES, no por archivos: un vídeo grande también la mueve; el
-         brillo que la recorre dice que sigue viva entre paso y paso -->
-    <AuProgress
-      v-if="uploads.active"
-      :value="uploads.batchDoneBytes"
-      :max="uploads.batchBytes || 1"
-      :live="moving"
-      :label="t('upload.title')"
-      size="md"
-      data-testid="upload-progress"
-    />
-    <p v-if="transfer" class="au-metric text-xs text-ink-muted" data-testid="summary-transfer">{{ transfer }}</p>
+    <!-- como en cada fila de la cola: lo enviado de su total, la barra y, debajo,
+         velocidad y tiempo restante, cada uno en su fila y con su alto aunque
+         aún estén vacíos. La barra va por BYTES, no por archivos: un vídeo
+         grande también la mueve; su brillo dice que sigue viva entre paso y paso -->
+    <div v-if="uploads.active" class="flex flex-col gap-1">
+      <p v-if="showTransfer" class="au-metric min-h-4 text-xs text-ink-muted" data-testid="summary-transfer">{{ transfer }}</p>
+      <AuProgress
+        :value="uploads.batchDoneBytes"
+        :max="uploads.batchBytes || 1"
+        :live="moving"
+        :label="t('upload.title')"
+        size="md"
+        data-testid="upload-progress"
+      />
+      <div v-if="showTransfer" class="text-xs text-ink-muted">
+        <p class="au-metric min-h-4" data-testid="summary-speed">{{ speed || '\u00a0' }}</p>
+        <p class="au-metric min-h-4" data-testid="summary-eta">{{ eta || '\u00a0' }}</p>
+      </div>
+    </div>
 
     <p v-if="line" class="au-metric text-sm text-ink-muted" data-testid="summary-line">{{ line }}</p>
-    <p v-if="note" class="text-xs text-ink-faint" data-testid="summary-note">{{ note }}</p>
+    <p v-if="note" class="min-h-8 text-xs text-ink-faint" data-testid="summary-note">{{ note }}</p>
 
     <!-- las acciones del lote en una rejilla de dos, con el mismo peso; si
          quedan impares, la última ocupa la fila. Lo de la lista (quitar lo
