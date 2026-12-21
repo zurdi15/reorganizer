@@ -31,17 +31,39 @@ Reorganizer is a self-hosted web frontend to organize photos and videos. You upl
 - **Single sign-on** — optional login through any OpenID Connect provider.
 - **Immich** — when a job finishes, it triggers scanning of your external library through the API (URL + API key in Settings, with connection test and library selector).
 
-<!-- Screenshots: drop PNGs into docs/screenshots/ and uncomment this section.
 ## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/inbox.png" alt="Inbox: the photos and videos waiting to be organized" width="100%" />
+</p>
 
 <table align="center">
   <tr>
-    <td><img src="docs/screenshots/mobile-upload.png" width="240" alt="Upload: multi-select from the gallery with per-file progress"></td>
-    <td><img src="docs/screenshots/mobile-plan.png" width="240" alt="Plan: dry-run with duplicate warnings and unmatched files"></td>
-    <td><img src="docs/screenshots/mobile-jobs.png" width="240" alt="Jobs: history with per-file result and live progress"></td>
+    <td align="center"><img src="docs/screenshots/mobile-inbox.png" alt="Upload: the inbox with photos and videos from the phone" width="240" /><br /><sub>Upload</sub></td>
+    <td align="center"><img src="docs/screenshots/mobile-review.png" alt="Dry run: where every file will go, before anything moves" width="240" /><br /><sub>Dry run</sub></td>
+    <td align="center"><img src="docs/screenshots/mobile-done.png" alt="Result: the job's log, file by file" width="240" /><br /><sub>Result</sub></td>
   </tr>
 </table>
--->
+
+<details>
+  <summary>More screenshots</summary>
+  <br />
+
+<table align="center">
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/review.png" alt="Dry run on a desktop" /><br /><sub>Dry run</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/history.png" alt="Job history with per-file results" /><br /><sub>History</sub></td>
+  </tr>
+</table>
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/mobile-destination.png" alt="Destination: browse the library and pick a folder" width="240" /><br /><sub>Destination</sub></td>
+    <td align="center"><img src="docs/screenshots/mobile-history.png" alt="Job history on a phone" width="240" /><br /><sub>History</sub></td>
+  </tr>
+</table>
+
+</details>
 
 ## Quick start
 
