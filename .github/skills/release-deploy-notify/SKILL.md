@@ -1,6 +1,6 @@
 ---
 name: release-deploy-notify
-description: Build a tagged release, publish the container, deploy it to the ginnugagap K3s cluster, verify health, and notify Telegram.
+description: Build a tagged release, publish the container, deploy it to the ginnugagap K3s cluster, verify health, and notify the user through Bifrost.
 ---
 
 # Release, deploy, and notify
@@ -21,20 +21,18 @@ Use this skill when the user asks to release and deploy Reorganizer to ginnugaga
 3. Create and push a `v<version>` tag. The GitHub release workflow publishes `ghcr.io/zurdi15/reorganizer:<version>` and `:latest`.
 4. Update `k8s/apps/reorganizer/deployment.yaml` in `zurdi15/ginnugagap` to the new immutable image tag and push that change. Argo CD owns the cluster resources; do not make an unmanaged `kubectl edit`.
 5. Wait for the Argo CD application `reorganizer` to report `Synced` and `Healthy`, then verify the deployment rollout and `/api/v1/health` through the public ingress.
-6. Send a concise Telegram notification using the `admin/telegram-bot-secrets` keys `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. Read them only into process environment variables and never echo them.
+6. Notify the user through their Bifrost hub (inbox + phone) once the version is really live.
 
-## Telegram notification
+## Notification
 
-Use the cluster secret without exposing it:
+Use the `bifrost-notify` MCP tool (`notify`) or its CLI; the hub URL and a producer token are
+already on the machine (`~/.config/bifrost-notify/notify.env`): never ask for them or print them.
 
 ```bash
-TOKEN="$(kubectl -n admin get secret telegram-bot-secrets -o jsonpath='{.data.TELEGRAM_BOT_TOKEN}' | base64 -d)"
-CHAT_ID="$(kubectl -n admin get secret telegram-bot-secrets -o jsonpath='{.data.TELEGRAM_CHAT_ID}' | base64 -d)"
-curl --fail-with-body --silent --show-error \
-  --data-urlencode "chat_id=${CHAT_ID}" \
-  --data-urlencode "text=..." \
-  "https://api.telegram.org/bot${TOKEN}/sendMessage" >/dev/null
-unset TOKEN CHAT_ID
+bifrost-notify -s ok -c deploy -p reorganizer -H ginnugagap --tag deploy:reorganizer:<version> \
+  -t "reorganizer <version> desplegado" "<imagen, estado de Argo y health; qué trae la versión>"
 ```
 
-Include the project, deployed version, cluster, and verification result in the message.
+Include the deployed version, the cluster and the verification result. Message rules: Bifrost's
+`notify/bifrost_notify/GUIDELINES.md` (Spanish, plain text, one notification per release). If the
+command is missing on the machine, say so to the user instead of notifying another way.
