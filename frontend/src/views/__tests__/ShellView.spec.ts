@@ -75,7 +75,7 @@ describe('ShellView', () => {
     // en /organize el enlace activo es el primero (índice 0)
     const activeOrganize = rail.get('a[aria-current="page"]')
     expect(activeOrganize.text()).toContain('Organizar')
-    expect(activeOrganize.classes()).toContain('text-accent')
+    expect(activeOrganize.classes()).toContain('aria-[current=page]:text-accent')
     expect(rail.findAll('a[aria-current="page"]')).toHaveLength(1)
 
     await router.push({ name: 'history' })
@@ -88,7 +88,7 @@ describe('ShellView', () => {
     const wrapper = await mountApp()
     await router.push({ name: 'settings' })
     await flushPromises()
-    expect(wrapper.get('[data-testid="rail-user"]').classes()).toContain('text-accent')
+    expect(wrapper.get('[data-testid="rail-user"]').attributes('aria-current')).toBe('page')
     expect(wrapper.get('[data-testid="bottom-nav"] button').attributes('aria-current')).toBe('page')
   })
 
@@ -125,7 +125,7 @@ describe('ShellView', () => {
 
   it('shows the uploads badge on the Organize item (rail n/total + mobile dot) while uploads are active (uploads store contract)', async () => {
     const wrapper = await mountApp()
-    expect(wrapper.find('[data-testid="upload-badge-rail"]').exists()).toBe(false)
+    expect(wrapper.find('[data-au-nav-badge]').exists()).toBe(false)
     expect(wrapper.find('[data-au-bottom-nav-badge]').exists()).toBe(false)
 
     const uploads = useUploadsStore()
@@ -134,7 +134,7 @@ describe('ShellView', () => {
     uploads.total = 12
     await nextTick()
 
-    const badge = wrapper.get('[data-testid="upload-badge-rail"]')
+    const badge = wrapper.get('[data-testid="rail-nav"] [data-au-nav-badge]')
     expect(badge.text()).toBe('3/12')
     expect(badge.element.closest('a')?.textContent).toContain('Organizar')
     const dot = wrapper.get('[data-testid="bottom-nav"] [data-au-bottom-nav-badge]')

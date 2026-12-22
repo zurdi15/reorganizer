@@ -8,17 +8,18 @@
 // En su lugar:
 //   - desktop (≥sm): RAIL VERTICAL a la izquierda (patrón Lightroom/gestor de
 //     medios) — marca arriba, filas ancho completo, la fila activa marcada
-//     con filo ámbar + relleno bg-surface-raised + texto ámbar (NO subrayado).
+//     con filo ámbar + fondo tenue + texto ámbar (NO subrayado). Es un
+//     AuSidebar con `accent`.
 //   - móvil (<sm): AuBottomNav, barra inferior de items iguales; una píldora
 //     ámbar viaja detrás del icono activo al cambiar de sección. Publica su
 //     alto medido como --au-dock-bottom (la barra de acciones se pega justo
 //     encima, sin rendija).
 //   - subidas en curso: badge ámbar discreto en el item Organizar, donde
 //     viven (n/total en el rail, punto en la barra inferior).
-import { computed, h, ref, watch, type FunctionalComponent } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import { AuAvatar, AuBottomNav, AuIcon, type AuBottomNavItem } from 'audhumla'
+import { AuAvatar, AuBottomNav, AuIcon, AuNavItem, AuSidebar, type AuBottomNavItem } from 'audhumla'
 
 import ActiveJobBand from '@/components/shell/ActiveJobBand.vue'
 import UserMenu from '@/components/shell/UserMenu.vue'
@@ -63,13 +64,6 @@ const activeSection = computed(() => {
   return typeof route.name === 'string' ? route.name : undefined
 })
 
-const NavTarget: FunctionalComponent<{ to?: object }> = (props, { attrs, slots }) =>
-  props.to
-    ? h(RouterLink, { ...attrs, to: props.to }, slots)
-    : h('button', { ...attrs, type: 'button' }, slots.default?.())
-NavTarget.props = ['to']
-NavTarget.inheritAttrs = false
-
 function onBottomSelect(value: string) {
   if (value === 'account') bottomMenuOpen.value = true
 }
@@ -91,11 +85,16 @@ watch(() => route.path, () => {
   <div class="fixed inset-0 flex">
     <!-- RAIL VERTICAL (desktop): dos columnas — rail fijo + columna de
          contenido. hidden en móvil; ahí manda la barra inferior. -->
-    <aside class="hidden sm:flex sm:flex-col w-56 shrink-0 border-r border-line bg-surface">
+    <AuSidebar
+      accent
+      class="hidden w-56 shrink-0 bg-surface sm:flex"
+      :label="$t('shell.nav.label')"
+      data-testid="rail-nav"
+    >
       <!-- marca: apertura de cámara ámbar + wordmark en la tipografía display
            (identidad fototeca/cuarto oscuro, no chat/workout) -->
-      <div class="flex items-center gap-2.5 px-4 h-14 border-b border-line">
-        <svg
+      <template #header>
+          <svg
           class="text-accent shrink-0"
           viewBox="0 0 24 24"
           width="22"
@@ -106,7 +105,7 @@ watch(() => route.path, () => {
           stroke-linecap="round"
           stroke-linejoin="round"
           aria-hidden="true"
-        >
+          >
           <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" />
           <path d="M14.31 8L20.05 17.94" />
           <path d="M9.69 8L21.17 8" />
@@ -114,64 +113,43 @@ watch(() => route.path, () => {
           <path d="M9.69 16L3.95 6.06" />
           <path d="M14.31 16L2.83 16" />
           <path d="M16.62 12L10.88 21.94" />
-        </svg>
-        <span class="font-display text-lg font-semibold tracking-tight text-ink">
+          </svg>
+          <span class="font-display text-lg font-semibold tracking-tight text-ink">
           {{ $t('shell.appName') }}
-        </span>
-      </div>
-      <!-- filas de navegación: fila ancho completo (icono + etiqueta), target
-           generoso. active-state por comparación de route.name (RouterLink ya
-           pone aria-current="page" en el enlace activo). -->
-      <nav
-        class="flex-1 flex flex-col gap-1 p-2"
-        :aria-label="$t('shell.nav.label')"
-        data-testid="rail-nav"
-      >
-        <RouterLink
+          </span>
+      </template>
+      <div class="grid gap-1 pt-2">
+        <!-- la insignia de Organizar: n/total del lote que se está subiendo -->
+        <AuNavItem
           v-for="item in items"
           :key="item.name"
+          :as="RouterLink"
           :to="{ name: item.name }"
-          class="relative flex items-center gap-3 rounded-ctl pl-4 pr-3 py-2.5 text-sm transition-colors"
-          :class="route.name === item.name
-            ? 'bg-surface-raised text-accent font-medium'
-            : 'text-ink-muted hover:bg-surface-raised hover:text-ink'"
-        >
-          <!-- filo ámbar de la fila activa: marca vertical en el borde, NO un
-               subrayado deslizante (firma berserk retirada) -->
-          <span
-            v-if="route.name === item.name"
-            class="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-pill bg-accent"
-            aria-hidden="true"
-          />
-          <AuIcon :icon="icons[item.icon]" size="lg" />
-          <span>{{ $t(item.label) }}</span>
-          <!-- badge de subidas en curso (reemplaza al slab CTA con glow):
-               n/total del lote, visible desde cualquier sección -->
-          <span
-            v-if="item.name === 'organize' && uploads.active"
-            class="ml-auto au-metric text-2xs px-1.5 py-0.5 rounded-pill bg-accent/15 text-accent"
-            data-testid="upload-badge-rail"
-          >{{ $t('shell.uploadsActive', { done: uploads.processed, total: uploads.total }) }}</span>
-        </RouterLink>
-      </nav>
+          :icon="icons[item.icon]"
+          :label="$t(item.label)"
+          :active="route.name === item.name"
+          :badge="item.name === 'organize' && uploads.active
+            ? $t('shell.uploadsActive', { done: uploads.processed, total: uploads.total })
+            : undefined"
+          class="h-10"
+        />
+      </div>
       <!-- pie del rail: quién ha entrado; de ahí cuelgan Ajustes y la salida -->
-      <div class="p-2 border-t border-line">
+      <template #footer>
         <UserMenu v-model:open="railMenuOpen" side="top" align="start">
-          <button
-            type="button"
-            class="flex w-full cursor-pointer items-center gap-3 rounded-ctl pl-3 pr-2 py-2 text-left text-sm transition-colors"
-            :class="route.name === 'settings'
-              ? 'bg-surface-raised text-accent font-medium'
-              : 'text-ink-muted hover:bg-surface-raised hover:text-ink'"
+          <AuNavItem
+            as="button"
+            :label="userName"
+            :active="route.name === 'settings'"
+            class="h-12"
             data-testid="rail-user"
           >
-            <AuAvatar :name="userName" size="lg" />
-            <span class="min-w-0 flex-1 truncate">{{ userName }}</span>
-            <AuIcon :icon="icons['chevron-down']" class="rotate-180" />
-          </button>
+            <template #leading><AuAvatar :name="userName" size="lg" /></template>
+            <template #trailing><AuIcon :icon="icons['chevron-down']" class="rotate-180" /></template>
+          </AuNavItem>
         </UserMenu>
-      </div>
-    </aside>
+      </template>
+    </AuSidebar>
 
     <!-- columna de contenido: banda de job activo (arriba, visible en toda la
          app) + el único scroller <main>. min-w-0 para que el rail no se
@@ -206,7 +184,7 @@ watch(() => route.path, () => {
         class="sm:hidden"
         :items="bottomItems"
         :active="activeSection"
-        :as="NavTarget"
+        :as="RouterLink"
         @select="onBottomSelect"
         :fixed="false"
         :label="$t('shell.nav.label')"
